@@ -221,6 +221,8 @@ const MIGRATIONS = [
   'score_weightage_2026-10-19.sql',
   'team_points_given_2026-11-06.sql',
   'fix_own_points_no_second_weight_2026-11-06.sql',
+  'fix_company_signup_database_error_2026-11-30.sql',
+  'auto_start_3day_trial_2026-11-30.sql',
 ];
 
 async function runMigration(filename) {

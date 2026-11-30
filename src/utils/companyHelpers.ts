@@ -75,11 +75,31 @@ export function isWalfiaDefaultCompany(c: { slug?: string | null; name?: string 
   return slug === 'walfia-default' || name === 'walfia' || name === 'walfia default';
 }
 
+/** Paid plans. Database ids stay starter / professional / enterprise. */
+export const PRICING_PLANS: {
+  id: Exclude<SubscriptionPlan, 'trial'>;
+  name: string;
+  monthly: number;
+  employeeLimit: number;
+  perEmployee: number;
+  popular?: boolean;
+}[] = [
+  { id: 'starter', name: 'Starter', monthly: 34, employeeLimit: 10, perEmployee: 3.4 },
+  { id: 'professional', name: 'Growth', monthly: 149, employeeLimit: 50, perEmployee: 2.98, popular: true },
+  { id: 'enterprise', name: 'Business', monthly: 279, employeeLimit: 100, perEmployee: 2.79 },
+];
+
+export function formatPlanMoney(amount: number): string {
+  return Number.isInteger(amount) ? `$${amount}` : `$${amount.toFixed(2)}`;
+}
+
 export const SUBSCRIPTION_PLANS: { id: SubscriptionPlan; label: string; description: string }[] = [
   { id: 'trial', label: 'Free Trial (3 days)', description: 'Full platform access for 3 days — no credit card' },
-  { id: 'starter', label: 'Starter', description: 'Up to 25 employees · $12/user/mo' },
-  { id: 'professional', label: 'Professional', description: 'Unlimited employees · $18/user/mo' },
-  { id: 'enterprise', label: 'Enterprise', description: 'Custom volume pricing & SSO' },
+  ...PRICING_PLANS.map((plan) => ({
+    id: plan.id,
+    label: plan.name,
+    description: `Up to ${plan.employeeLimit} employees · ${formatPlanMoney(plan.monthly)}/month · ${formatPlanMoney(plan.perEmployee)} per employee`,
+  })),
 ];
 
 export const INDUSTRY_OPTIONS = [

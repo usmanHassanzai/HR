@@ -58,8 +58,8 @@ export default function CompanyPendingScreen({ company, onLogout }: CompanyPendi
               <PauseCircle size={14} /> Trial ended
             </div>
             <p style={{ color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '1rem' }}>
-              Your 3-day free trial has ended, so access for all employees, managers, HR, and admins is paused.
-              Contact <strong>info@walfia.ai</strong> to subscribe or request a trial extension.
+              Your 3-day free trial is complete. Pay to keep using Scorr.
+              Access for this organization stays closed until the Scorr owner (<strong>info@walfia.ai</strong>) approves it.
             </p>
           </>
         )}

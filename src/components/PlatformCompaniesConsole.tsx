@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
 import { Profile } from '../utils/kpiHelpers';
-import { PlatformCompanyRow, PlatformNotification, isWalfiaDefaultCompany } from '../utils/companyHelpers';
+import { PlatformCompanyRow, PlatformNotification, PRICING_PLANS, SUBSCRIPTION_PLANS, formatPlanMoney, isWalfiaDefaultCompany } from '../utils/companyHelpers';
 import { useSupabaseRealtime } from '../utils/useSupabaseRealtime';
 import {
   Shield,
@@ -26,6 +26,10 @@ import {
   PlayCircle,
 } from 'lucide-react';
 import '../styles/platform.css';
+
+function planName(id?: string | null): string {
+  return SUBSCRIPTION_PLANS.find((plan) => plan.id === id)?.label || id || 'trial';
+}
 
 type PlatformTab = 'pending' | 'approved' | 'all' | 'notifications';
 type AlertKind = 'success' | 'error';
@@ -119,7 +123,7 @@ function CompanyDetails({ c }: { c: PlatformCompanyRow }) {
       )}
       <div>
         <dt>Plan</dt>
-        <dd>{c.subscription_plan || 'trial'}</dd>
+        <dd>{planName(c.subscription_plan)}</dd>
       </div>
       {c.industry && (
         <div>
@@ -292,7 +296,7 @@ export default function PlatformCompaniesConsole({ profile, embedded = false, on
     const { error } = await supabase.rpc('platform_approve_company', { p_company_id: id });
     if (error) setAlert({ kind: 'error', text: error.message });
     else {
-      setAlert({ kind: 'success', text: 'Company approved. Their 3-day trial started — they can sign in and use Scorr.' });
+      setAlert({ kind: 'success', text: 'Company approved. They can sign in and use Scorr.' });
       await loadData();
       setTab('approved');
     }
@@ -505,7 +509,7 @@ export default function PlatformCompaniesConsole({ profile, embedded = false, on
                 {c.contact_phone && <span className="platform-table__sub">{c.contact_phone}</span>}
               </td>
               <td style={{ whiteSpace: 'nowrap' }}>{formatDate(c.created_at)}</td>
-              <td>{c.subscription_plan || 'trial'}
+              <td>{planName(c.subscription_plan)}
                 {c.subscription_plan === 'trial' && c.trial_ends_at && (
                   <span className="platform-table__sub">
                     {new Date(c.trial_ends_at).getTime() < Date.now()
@@ -559,7 +563,11 @@ export default function PlatformCompaniesConsole({ profile, embedded = false, on
                       disabled={actionLoading === c.id}
                       onClick={() => {
                         setResumeTarget(c);
-                        setResumePlan(c.subscription_plan && c.subscription_plan !== 'trial' ? c.subscription_plan : 'trial');
+                        setResumePlan(
+                          c.paused_reason === 'trial_expired'
+                            ? 'professional'
+                            : (c.subscription_plan && c.subscription_plan !== 'trial' ? c.subscription_plan : 'trial'),
+                        );
                         setResumeTrialDays('3');
                       }}
                       title="Resume company access"
@@ -765,7 +773,7 @@ export default function PlatformCompaniesConsole({ profile, embedded = false, on
             <div>
               <h2 className="platform-panel__title">Pending approvals</h2>
               <p className="platform-panel__hint">
-                New company registrations waiting for your review. Approve to activate their Scorr workspace.
+                Manual reviews only. New free accounts start a 3-day trial on their own. After the trial, approve continued access once they pay.
               </p>
             </div>
           </div>
@@ -967,9 +975,11 @@ export default function PlatformCompaniesConsole({ profile, embedded = false, on
                   onChange={(e) => setEditForm({ ...editForm, subscription_plan: e.target.value })}
                 >
                   <option value="trial">Trial</option>
-                  <option value="starter">Starter</option>
-                  <option value="professional">Professional</option>
-                  <option value="enterprise">Enterprise</option>
+                  {PRICING_PLANS.map((plan) => (
+                    <option key={plan.id} value={plan.id}>
+                      {plan.name} — {formatPlanMoney(plan.monthly)}/month, up to {plan.employeeLimit}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div className="form-group">
@@ -1145,10 +1155,13 @@ export default function PlatformCompaniesConsole({ profile, embedded = false, on
       {resumeTarget && (
         <div className="platform-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="resume-company-title">
           <div className="glass-panel platform-modal">
-            <h3 id="resume-company-title" className="platform-modal__title">Resume organization</h3>
+            <h3 id="resume-company-title" className="platform-modal__title">
+              {resumeTarget.paused_reason === 'trial_expired' ? 'Approve continued access' : 'Resume organization'}
+            </h3>
             <p className="platform-modal__hint">
-              Resume <strong>{resumeTarget.name}</strong> so the company can sign in again.
-              For trial accounts, set how many more days they get.
+              {resumeTarget.paused_reason === 'trial_expired'
+                ? <>The 3-day trial for <strong>{resumeTarget.name}</strong> has ended. Approve access after they pay, and choose the paid plan.</>
+                : <>Resume <strong>{resumeTarget.name}</strong> so the company can sign in again. For trial accounts, set how many more days they get.</>}
             </p>
             <div className="form-group">
               <label className="form-label" htmlFor="resume-plan">Plan</label>
@@ -1159,9 +1172,11 @@ export default function PlatformCompaniesConsole({ profile, embedded = false, on
                 onChange={(e) => setResumePlan(e.target.value)}
               >
                 <option value="trial">Trial</option>
-                <option value="starter">Starter</option>
-                <option value="professional">Professional</option>
-                <option value="enterprise">Enterprise</option>
+                {PRICING_PLANS.map((plan) => (
+                  <option key={plan.id} value={plan.id}>
+                    {plan.name} — {formatPlanMoney(plan.monthly)}/month, up to {plan.employeeLimit}
+                  </option>
+                ))}
               </select>
             </div>
             {resumePlan === 'trial' && (
@@ -1197,7 +1212,7 @@ export default function PlatformCompaniesConsole({ profile, embedded = false, on
                 onClick={() => void confirmResume()}
               >
                 {actionLoading === resumeTarget.id ? <Loader2 size={14} className="animate-spin" /> : <PlayCircle size={14} />}
-                Resume access
+                {resumeTarget.paused_reason === 'trial_expired' ? 'Approve access' : 'Resume access'}
               </button>
             </div>
           </div>

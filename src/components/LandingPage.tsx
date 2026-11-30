@@ -7,6 +7,7 @@ import {
   Shield, Check, ArrowRight, CreditCard,
   TrendingUp, Target, Award, Clock, Building2, Radio,
   Menu, X, KeyRound, Lock, Smartphone, Monitor,
+  ClipboardList, MapPin, BarChart3, UserCog,
 } from 'lucide-react';
 import '../styles/landing.css';
 import LandingHeroVisual from './LandingHeroVisual';
@@ -14,6 +15,7 @@ import {
   showStoreInstallCtas,
   WINDOWS_DESKTOP_VERSION,
 } from '../utils/appStoreLinks';
+import { formatPlanMoney, PRICING_PLANS } from '../utils/companyHelpers';
 
 const Login = lazy(() => import('./Login'));
 
@@ -101,56 +103,22 @@ const SECURITY_POINTS = [
   },
 ];
 
-const PLANS = [
-  {
-    name: 'Starter',
-    price: '0',
-    period: '3-day free trial, then $12/user/mo',
-    featured: false,
-    features: [
-      '3-day full platform trial',
-      'Up to 25 employees',
-      'KPI weightage & scoreboards',
-      'Authenticator MFA & trusted devices',
-      'Basic rewards catalog',
-      'Mobile-friendly PWA',
-    ],
-  },
-  {
-    name: 'Professional',
-    price: '18',
-    period: 'per active user / month',
-    featured: true,
-    features: [
-      'Everything after trial',
-      'Unlimited employees',
-      'Auto attendance (GPS + office Wi-Fi)',
-      'Completion emails to managers',
-      'Analytics & exports',
-      'Priority email support',
-    ],
-  },
-  {
-    name: 'Enterprise',
-    price: 'Custom',
-    period: 'volume pricing available',
-    featured: false,
-    features: [
-      'Everything in Professional',
-      'SSO & HRIS integration',
-      'White-label branding',
-      'Dedicated account manager',
-      'Custom SLA & onboarding',
-      'Annual billing discounts',
-    ],
-  },
+const CORE_CAPABILITIES = [
+  { icon: Target, label: 'KPI Automation' },
+  { icon: ClipboardList, label: 'Task Assignment' },
+  { icon: MapPin, label: 'GPS Attendance' },
+  { icon: Trophy, label: 'Rewards & Points' },
+  { icon: TrendingUp, label: 'Performance Scoring' },
+  { icon: UserCog, label: 'Employee Management' },
+  { icon: CalendarCheck, label: 'Leave Management' },
+  { icon: BarChart3, label: 'Reports & Analytics' },
 ];
 
 const FEE_STEPS = [
-  { icon: Clock, title: 'Start with a 3-day free trial', desc: 'Explore the full Professional experience for 3 days. No credit card required — register your company to begin.' },
-  { icon: Users, title: 'Pay per active seat', desc: 'You are billed only for active users (employees, managers, admins) each month. Remove seats anytime.' },
-  { icon: CreditCard, title: 'Simple monthly billing', desc: 'Invoices are generated on the 1st of each month. Pay by card or bank transfer. Receipts sent automatically.' },
-  { icon: TrendingUp, title: 'Scale as you grow', desc: 'Upgrade from Starter to Professional instantly. Add users without contracts — pricing adjusts on your next cycle.' },
+  { icon: Clock, title: 'Start with a 3-day free trial', desc: 'Use the full platform for 3 days. No credit card required — register your company to begin.' },
+  { icon: Users, title: 'Flat monthly price', desc: 'Starter is $34 for up to 10 people, Growth is $149 for up to 50, and Business is $279 for up to 100.' },
+  { icon: CreditCard, title: 'Lower price per employee as you grow', desc: 'Starter is $3.40 per employee. Growth is $2.98. Business is $2.79. Larger organizations pay less per person.' },
+  { icon: TrendingUp, title: 'Move up when the team grows', desc: 'Upgrade from Starter to Growth or Business when you pass the employee limit. The Scorr owner approves the paid plan after the trial.' },
   { icon: Award, title: 'Security included', desc: 'Authenticator MFA, trusted devices, backup codes, email recovery, 1-hour sessions, and company data isolation — included on every plan.' },
 ];
 
@@ -512,7 +480,7 @@ export default function LandingPage({ onLoginSuccess }: LandingPageProps) {
         </div>
         <div className="landing-steps" style={{ maxWidth: 1200, margin: '0 auto' }}>
           {[
-            { n: 1, title: 'Register & verify', desc: 'Create the company, confirm email, then wait for approval from info@walfia.ai before using Scorr.' },
+            { n: 1, title: 'Register & verify', desc: 'Create the company and confirm email. The 3-day free trial starts immediately — no approval wait.' },
             { n: 2, title: 'Secure the account', desc: 'Enroll an authenticator, save backup codes, and optionally trust this device for up to 7 days — required for privileged roles.' },
             { n: 3, title: 'Assign & deliver', desc: 'Managers assign weighted KPIs. Staff set up automatic attendance once (GPS + office Wi-Fi), work overnight shifts, and mark tasks complete.' },
             { n: 4, title: 'Score and reward', desc: 'HR sets the department mix. Scores combine personal KPIs and team points. Gifts redeem from this month’s weightage.' },
@@ -559,41 +527,79 @@ export default function LandingPage({ onLoginSuccess }: LandingPageProps) {
         </div>
       </section>
 
+      <section id="capabilities" className="landing-section">
+        <div className="landing-section__header landing-reveal">
+          <div className="landing-section__eyebrow">Included on every plan</div>
+          <h2 className="landing-section__title">Additional features to highlight</h2>
+          <p>These are the main selling points. Starter, Growth, and Business include every one of them. Only the employee limit changes.</p>
+        </div>
+        <div className="landing-capabilities landing-reveal">
+          <h3>SCORR Core Capabilities</h3>
+          <ul>
+            {CORE_CAPABILITIES.map((item) => (
+              <li key={item.label}>
+                <item.icon size={18} />
+                <span>{item.label}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
       <section id="pricing" className="landing-section landing-section--alt">
         <div className="landing-section__header landing-reveal">
           <div className="landing-section__eyebrow">Pricing</div>
-          <h2 className="landing-section__title">Transparent plans for every team</h2>
-          <p>Every new company starts with a <strong>3-day free trial</strong>. MFA and company isolation are included — secure cloud hosting and updates on every plan.</p>
+          <h2 className="landing-section__title">Revised international pricing</h2>
+          <p>
+            Each plan is a flat monthly price. Larger organizations pay less per employee.
+            Every new company still starts with a <strong>3-day free trial</strong>.
+          </p>
         </div>
         <div className="landing-pricing">
-          {PLANS.map((plan, i) => (
+          {PRICING_PLANS.map((plan, i) => (
             <div
-              key={plan.name}
-              className={`landing-price-card landing-reveal landing-reveal--delay-${i + 1} ${plan.featured ? 'landing-price-card--featured' : ''}`}
+              key={plan.id}
+              className={`landing-price-card landing-reveal landing-reveal--delay-${i + 1} ${plan.popular ? 'landing-price-card--featured' : ''}`}
             >
-              {plan.featured && <span className="landing-price-card__badge">Most Popular</span>}
-              {plan.price === '0' && <span className="landing-price-card__badge landing-price-card__badge--trial">3-Day Trial</span>}
-              <h3 style={{ fontSize: '1.15rem', marginBottom: '0.5rem' }}>{plan.name}</h3>
+              <h3 className="landing-price-card__name">{plan.name}</h3>
               <div className="landing-price-card__amount">
-                {plan.price === 'Custom' ? plan.price : <>${plan.price}</>}
-                {plan.price !== 'Custom' && plan.price !== '0' && <small>/mo</small>}
+                {formatPlanMoney(plan.monthly)}<small>/month</small>
               </div>
-              <p className="landing-price-card__period">{plan.period}</p>
-              <ul>
-                {plan.features.map((f) => (
-                  <li key={f}><Check size={16} /> {f}</li>
-                ))}
-              </ul>
+              <p className="landing-price-card__limit">Up to {plan.employeeLimit} employees</p>
+              <p className="landing-price-card__unit">{formatPlanMoney(plan.perEmployee)} per employee</p>
+              <p className="landing-price-card__included">All core capabilities included</p>
+              {plan.popular && <span className="landing-price-card__badge">Most Popular</span>}
               <a
                 href="#login"
-                className={`btn ${plan.featured || plan.price === '0' ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ width: '100%' }}
-                onClick={plan.name === 'Enterprise' ? onLoginNav : onRegisterNav}
+                className={`btn ${plan.popular ? 'btn-primary' : 'btn-secondary'}`}
+                style={{ width: '100%', marginTop: '1.25rem' }}
+                onClick={onRegisterNav}
               >
-                {plan.name === 'Enterprise' ? 'Contact Sales' : plan.price === '0' ? 'Start 3-Day Trial' : 'Get Started'}
+                Start 3-day trial
               </a>
             </div>
           ))}
+        </div>
+        <div className="landing-price-summary landing-reveal">
+          <h3>Pricing summary</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Plan</th>
+                <th>Employee limit</th>
+                <th>Monthly price</th>
+              </tr>
+            </thead>
+            <tbody>
+              {PRICING_PLANS.map((plan) => (
+                <tr key={plan.id}>
+                  <td>{plan.name}</td>
+                  <td>{plan.employeeLimit}</td>
+                  <td>{formatPlanMoney(plan.monthly)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
 
@@ -603,7 +609,7 @@ export default function LandingPage({ onLoginSuccess }: LandingPageProps) {
             <div className="landing-section__eyebrow">Billing & Fees</div>
             <h2 className="landing-section__title landing-section__title--left">How our fee process works</h2>
             <p className="landing-fees__intro">
-              No surprises. Scorr uses simple per-seat pricing with a <strong>3-day free trial</strong> so you can evaluate the full platform before committing.
+              No surprises. Choose Starter, Growth, or Business after a <strong>3-day free trial</strong>. The monthly price is fixed, and the per-employee price drops on the larger plans.
             </p>
             <div className="landing-fees__highlight">
               <strong>Each month keeps its own score.</strong>

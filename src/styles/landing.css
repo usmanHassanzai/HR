@@ -808,17 +808,23 @@
   transform: scale(1.03);
 }
 
+.landing-price-card__name {
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin: 0 0 0.85rem;
+}
+
 .landing-price-card__badge {
   align-self: flex-start;
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  padding: 0.3rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.28rem 0.7rem;
   border-radius: 999px;
-  background: rgba(45, 212, 168, 0.15);
-  color: var(--landing-accent);
-  margin-bottom: 1rem;
+  background: #dcfce7;
+  color: #166534;
+  margin-top: 0.85rem;
 }
 
 .landing-price-card__badge--trial {
@@ -827,10 +833,60 @@
 }
 
 .landing-price-card__amount {
-  font-size: 2.75rem;
+  font-size: 2.35rem;
   font-family: var(--font-display);
   font-weight: 800;
   line-height: 1;
+  color: #16a34a;
+}
+
+.landing-price-card__limit,
+.landing-price-card__unit,
+.landing-price-card__included {
+  margin: 0.35rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+
+.landing-price-card__included {
+  color: #166534;
+  font-weight: 600;
+}
+
+.landing-capabilities {
+  max-width: 720px;
+  margin: 0 auto;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 1.35rem 1.5rem 1.5rem;
+}
+
+.landing-capabilities h3 {
+  margin: 0 0 1rem;
+  font-size: 1.15rem;
+}
+
+.landing-capabilities ul {
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.85rem 1.5rem;
+  margin: 0;
+  padding: 0;
+}
+
+.landing-capabilities li {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: #15803d;
+  font-weight: 600;
+  font-size: 0.98rem;
+}
+
+@media (max-width: 640px) {
+  .landing-capabilities ul { grid-template-columns: 1fr; }
 }
 
 .landing-price-card__amount small {
@@ -864,6 +920,39 @@
   color: var(--landing-accent);
   flex-shrink: 0;
   margin-top: 2px;
+}
+
+.landing-price-summary {
+  margin: 2.5rem auto 0;
+  max-width: 720px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius-lg);
+  padding: 1.25rem 1.5rem 0.5rem;
+}
+
+.landing-price-summary h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1.15rem;
+}
+
+.landing-price-summary table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.landing-price-summary th,
+.landing-price-summary td {
+  text-align: left;
+  padding: 0.75rem 0.25rem;
+  border-top: 1px solid var(--border-color);
+  font-size: 0.95rem;
+}
+
+.landing-price-summary th {
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.8rem;
 }
 
 /* Fee process timeline */
