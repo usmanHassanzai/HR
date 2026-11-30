@@ -11,7 +11,8 @@ function readHistoryState(): Record<string, unknown> {
 }
 
 export function isLoginHash(hash = window.location.hash): boolean {
-  return hash.replace(/^#/, '') === 'login';
+  const h = hash.replace(/^#/, '').trim();
+  return h === 'login' || h === 'register';
 }
 
 export function isAppHash(hash = window.location.hash): boolean {
@@ -21,7 +22,7 @@ export function isAppHash(hash = window.location.hash): boolean {
 
 export function parseAppHash(hash = window.location.hash): AppHashParts | null {
   const h = hash.replace(/^#/, '').trim();
-  if (!h || h === 'login') return null;
+  if (!h || h === 'login' || h === 'register') return null;
   if (h === 'app') return {};
   if (!h.startsWith('app/')) return null;
   const parts = h.slice(4).split('/').filter(Boolean);

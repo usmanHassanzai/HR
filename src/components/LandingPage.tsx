@@ -195,10 +195,23 @@ function AnimatedCounter({ target, suffix = '' }: { target: number; suffix?: str
   return <span ref={ref}>{val}{suffix}</span>;
 }
 
+const AUTH_MODE_KEY = 'scorr-auth-mode';
+
+function readSavedAuthMode(): 'login' | 'register' | null {
+  try {
+    const saved = sessionStorage.getItem(AUTH_MODE_KEY);
+    if (saved === 'login' || saved === 'register') return saved;
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
 function wantsAuthOnLoad(): boolean {
   if (typeof window === 'undefined') return false;
   try {
-    if (window.location.hash.replace(/^#/, '') === 'login') return true;
+    const hash = window.location.hash.replace(/^#/, '').trim();
+    if (hash === 'login' || hash === 'register') return true;
     const q = new URLSearchParams(window.location.search);
     return q.get('demo') === '1' || q.get('auth') === '1';
   } catch {
@@ -206,10 +219,18 @@ function wantsAuthOnLoad(): boolean {
   }
 }
 
+function initialAuthMode(): 'login' | 'register' {
+  if (typeof window === 'undefined') return 'login';
+  const hash = window.location.hash.replace(/^#/, '').trim();
+  if (hash === 'register') return 'register';
+  if (hash === 'login') return readSavedAuthMode() || 'login';
+  return 'login';
+}
+
 export default function LandingPage({ onLoginSuccess }: LandingPageProps) {
   const [navScrolled, setNavScrolled] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [authMode, setAuthMode] = useState<'login' | 'register'>(initialAuthMode);
   /**
    * Always start false so SSR prerender matches the first client paint.
    * Deep-link auth (?demo=1 / #login) opens after mount.
@@ -217,6 +238,23 @@ export default function LandingPage({ onLoginSuccess }: LandingPageProps) {
   const [authMounted, setAuthMounted] = useState(false);
   const [showDemoShortcuts, setShowDemoShortcuts] = useState(false);
   const revealRef = useReveal();
+
+  useEffect(() => {
+    if (!authMounted) return;
+    try {
+      sessionStorage.setItem(AUTH_MODE_KEY, authMode);
+    } catch {
+      /* ignore */
+    }
+    const next = authMode === 'register' ? '#register' : '#login';
+    if (window.location.hash === next) return;
+    try {
+      const url = `${window.location.pathname}${window.location.search}${next}`;
+      window.history.replaceState({ scorrLanding: authMode }, '', url);
+    } catch {
+      /* ignore */
+    }
+  }, [authMode, authMounted]);
 
   useEffect(() => {
     if (wantsAuthOnLoad()) setAuthMounted(true);
@@ -248,7 +286,7 @@ export default function LandingPage({ onLoginSuccess }: LandingPageProps) {
     setAuthMode('register');
     scrollTo('login');
     try {
-      window.history.pushState({ scorrLanding: 'register' }, '', '#login');
+      window.history.pushState({ scorrLanding: 'register' }, '', '#register');
     } catch {
       /* ignore */
     }
@@ -268,8 +306,9 @@ export default function LandingPage({ onLoginSuccess }: LandingPageProps) {
   useEffect(() => {
     const onPop = () => {
       const hash = window.location.hash.replace(/^#/, '');
-      if (hash === 'login') {
+      if (hash === 'login' || hash === 'register') {
         setAuthMounted(true);
+        setAuthMode(hash === 'register' ? 'register' : 'login');
         scrollTo('login');
         return;
       }

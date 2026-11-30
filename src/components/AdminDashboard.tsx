@@ -14,6 +14,7 @@ import { usePlatformOwnerAccess } from '../utils/usePlatformOwnerAccess';
 import AdminDailyReportAlert from './AdminDailyReportAlert';
 import { markNotificationsRead } from '../utils/notificationHelpers';
 import TabFallback from './TabFallback';
+import KeepPane from './KeepPane';
 import AdminSimpleWorkspace from './AdminSimpleWorkspace';
 import AdminUsersPage from './AdminUsersPage';
 import { readSessionString, writeSessionString } from '../utils/persistedUiState';
@@ -378,6 +379,22 @@ export default function AdminDashboard({ profile, organizationName }: AdminDashb
     return groups;
   }, [platformOwner, orgAdminTabs]);
 
+  const peopleArea =
+    activeTab !== 'scoreWeightage' &&
+    !(activeTab === 'companies' && platformOwner) &&
+    activeTab !== 'export' &&
+    activeTab !== 'kpiPoints' &&
+    activeTab !== 'analytics' &&
+    activeTab !== 'settings' &&
+    activeTab !== 'rewards' &&
+    activeTab !== 'attendance' &&
+    activeTab !== 'dailyReports' &&
+    activeTab !== 'office' &&
+    activeTab !== 'tracking' &&
+    activeTab !== 'departments' &&
+    !(activeTab === 'mine' && isHr) &&
+    activeTab !== 'kpis';
+
   const pageMeta = getAdminNavMeta(activeTab);
   const pageIcon = findAdminNavIcon(navGroups, activeTab);
 
@@ -498,15 +515,21 @@ export default function AdminDashboard({ profile, organizationName }: AdminDashb
 
         <div className="admin-shell__content">
           <div className="admin-shell__panel">
-      <Suspense fallback={<TabFallback />}>
       {!isDemoProfile(profile) && (
         <BackupCodesLowBanner onOpenSettings={() => setActiveTab('settings')} />
       )}
-      {activeTab === 'scoreWeightage' ? (
+      <KeepPane show={activeTab === 'scoreWeightage'}>
+        <Suspense fallback={<TabFallback />}>
         <ScoreWeightagePanel profile={profile} />
-      ) : activeTab === 'companies' && platformOwner ? (
+        </Suspense>
+      </KeepPane>
+      <KeepPane show={activeTab === 'companies' && platformOwner}>
+        <Suspense fallback={<TabFallback />}>
         <PlatformCompaniesConsole profile={profile} embedded />
-      ) : activeTab === 'export' ? (
+        </Suspense>
+      </KeepPane>
+      <KeepPane show={activeTab === 'export'}>
+        <Suspense fallback={<TabFallback />}>
         <div className="admin-reports-page">
           {exportMsg && (
             <div className={`admin-dashboard__alert ${exportMsg.includes('failed') ? 'admin-dashboard__alert--error' : 'admin-dashboard__alert--success'}`}>
@@ -557,16 +580,25 @@ export default function AdminDashboard({ profile, organizationName }: AdminDashb
             </div>
           </div>
         </div>
-      ) : activeTab === 'kpiPoints' ? (
+        </Suspense>
+      </KeepPane>
+      <KeepPane show={activeTab === 'kpiPoints'}>
+        <Suspense fallback={<TabFallback />}>
         <AdminOrgKpiPointsBoard />
-      ) : activeTab === 'analytics' ? (
+        </Suspense>
+      </KeepPane>
+      <KeepPane show={activeTab === 'analytics'}>
+        <Suspense fallback={<TabFallback />}>
         <Analytics
           title="Individual Performance & Activity Analytics"
           subtitle="Select a department and teammate to inspect their KPI scores, task execution, attendance history, and daily work reports."
           initialUserId={analyticsNavState?.userId}
           initialDeptId={analyticsNavState?.deptId}
         />
-      ) : activeTab === 'settings' ? (
+        </Suspense>
+      </KeepPane>
+      <KeepPane show={activeTab === 'settings'}>
+        <Suspense fallback={<TabFallback />}>
         <div className="app-settings-stack">
           <details className="app-settings-block" open>
             <summary>Security — MFA trusted devices (company)</summary>
@@ -592,14 +624,20 @@ export default function AdminDashboard({ profile, organizationName }: AdminDashb
             <BrandingSettings isDemo={isDemoProfile(profile)} />
           </details>
         </div>
-      ) : activeTab === 'rewards' ? (
+        </Suspense>
+      </KeepPane>
+      <KeepPane show={activeTab === 'rewards'}>
+        <Suspense fallback={<TabFallback />}>
         <AdminRewards
           initialTab={rewardsNavState?.tab}
           initialAwardId={rewardsNavState?.awardId}
           initialRedemptionId={rewardsNavState?.redemptionId}
           initialSearch={rewardsNavState?.search}
         />
-      ) : activeTab === 'attendance' ? (
+        </Suspense>
+      </KeepPane>
+      <KeepPane show={activeTab === 'attendance'}>
+        <Suspense fallback={<TabFallback />}>
         <AttendanceLeavePanel
           profile={profile}
           mode={isHr ? 'hr' : 'admin'}
@@ -607,8 +645,11 @@ export default function AdminDashboard({ profile, organizationName }: AdminDashb
           initialUserId={attendanceNavState?.userId}
           initialLeaveId={attendanceNavState?.leaveId}
         />
-      ) : activeTab === 'dailyReports' ? (
-        isHr ? (
+        </Suspense>
+      </KeepPane>
+      <KeepPane show={activeTab === 'dailyReports'}>
+        <Suspense fallback={<TabFallback />}>
+        {isHr ? (
           <HrDailyReportsWorkspace
             profile={profile}
             initialSearch={reportsNavState?.search}
@@ -619,16 +660,31 @@ export default function AdminDashboard({ profile, organizationName }: AdminDashb
             initialSearch={reportsNavState?.search}
             initialDeptId={reportsNavState?.deptId}
           />
-        )
-      ) : activeTab === 'office' ? (
+        )}
+        </Suspense>
+      </KeepPane>
+      <KeepPane show={activeTab === 'office'}>
+        <Suspense fallback={<TabFallback />}>
         <OfficeLocationSettings />
-      ) : activeTab === 'tracking' ? (
+        </Suspense>
+      </KeepPane>
+      <KeepPane show={activeTab === 'tracking'}>
+        <Suspense fallback={<TabFallback />}>
         <AdminLiveTracking />
-      ) : activeTab === 'departments' ? (
+        </Suspense>
+      </KeepPane>
+      <KeepPane show={activeTab === 'departments'}>
+        <Suspense fallback={<TabFallback />}>
         <DepartmentsAdminPanel />
-      ) : activeTab === 'mine' && isHr ? (
+        </Suspense>
+      </KeepPane>
+      <KeepPane show={activeTab === 'mine' && isHr}>
+        <Suspense fallback={<TabFallback />}>
         <ManagerPersonalPanel profile={profile} focusKpiId={mineFocusKpiId} />
-      ) : activeTab === 'kpis' ? (
+        </Suspense>
+      </KeepPane>
+      <KeepPane show={activeTab === 'kpis'}>
+        <Suspense fallback={<TabFallback />}>
         <ManagerKpiConfig
           assignerId={profile.id}
           isAdmin
@@ -638,7 +694,11 @@ export default function AdminDashboard({ profile, organizationName }: AdminDashb
           initialDeptId={kpiNavState?.deptId}
           initialKpiId={kpiNavState?.kpiId}
         />
-      ) : viewTasksUser ? (
+        </Suspense>
+      </KeepPane>
+      <KeepPane show={peopleArea && !!viewTasksUser}>
+        <Suspense fallback={<TabFallback />}>
+        {viewTasksUser && (
         <AdminSimpleWorkspace
           profile={profile}
           people={users}
@@ -646,7 +706,11 @@ export default function AdminDashboard({ profile, organizationName }: AdminDashb
           lockedPerson={viewTasksUser}
           onBackToList={() => setViewTasksUser(null)}
         />
-      ) : (
+        )}
+        </Suspense>
+      </KeepPane>
+      <KeepPane show={peopleArea && !viewTasksUser}>
+        <Suspense fallback={<TabFallback />}>
         <AdminUsersPage
           profile={profile}
           users={users}
@@ -663,8 +727,8 @@ export default function AdminDashboard({ profile, organizationName }: AdminDashb
           onViewDailyReports={handleViewDailyReportsForPerson}
           onViewAnalytics={handleViewAnalyticsForPerson}
         />
-      )}
-      </Suspense>
+        </Suspense>
+      </KeepPane>
 
           </div>
         </div>

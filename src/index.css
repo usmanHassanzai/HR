@@ -428,6 +428,10 @@ input:focus, select:focus, textarea:focus {
   border: 1px solid #93c5fd;
 }
 
+.keep-pane[hidden] {
+  display: none !important;
+}
+
 /* Grid & Layout Utilities */
 .dashboard-grid {
   display: grid;

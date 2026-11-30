@@ -9,6 +9,7 @@ import ChangePasswordModal from './ChangePasswordModal';
 import AdminSidebarNav, { findAdminNavIcon, type AdminNavGroup } from './AdminSidebarNav';
 import AdminHamburgerButton from './AdminHamburgerButton';
 import TabFallback from './TabFallback';
+import KeepPane from './KeepPane';
 import KpiWorkspace from './KpiWorkspace';
 import { readSessionString, writeSessionString } from '../utils/persistedUiState';
 import { useHistoryOverlay, useHistorySyncedTab } from '../utils/useHistoryNavigation';
@@ -64,6 +65,7 @@ function getManagerNavMeta(id: string): { label: string; description: string } {
 
 export default function ManagerDashboard({ profile, organizationName }: ManagerDashboardProps) {
   const [selectedEmployee, setSelectedEmployee] = useState<Profile | null>(null);
+  const [pinnedEmployee, setPinnedEmployee] = useState<Profile | null>(null);
   const [activeTab, setActiveTab] = useState<ManagerTab>(() => initialManagerTab());
   const [alertCount, setAlertCount] = useState(0);
   const [showChangePassword, setShowChangePassword] = useState(false);
@@ -175,6 +177,10 @@ export default function ManagerDashboard({ profile, organizationName }: ManagerD
     setSelectedEmployee(null);
   };
 
+  if (selectedEmployee && selectedEmployee.id !== pinnedEmployee?.id) {
+    setPinnedEmployee(selectedEmployee);
+  }
+
   const navGroups = useMemo<AdminNavGroup[]>(() => [
     {
       label: 'Menu',
@@ -193,17 +199,9 @@ export default function ManagerDashboard({ profile, organizationName }: ManagerD
   const pageMeta = getManagerNavMeta(activeTab);
   const pageIcon = findAdminNavIcon(navGroups, activeTab);
 
-  if (selectedEmployee) {
-    return (
-      <EmployeeDashboard
-        profile={profile}
-        readOnlyUser={selectedEmployee}
-        onBackToLeaderboard={handleBackToLeaderboard}
-      />
-    );
-  }
-
   return (
+    <>
+    <KeepPane show={!selectedEmployee}>
     <div className="admin-shell mgr-dash">
       {showChangePassword && <ChangePasswordModal onClose={() => setShowChangePassword(false)} />}
 
@@ -249,12 +247,18 @@ export default function ManagerDashboard({ profile, organizationName }: ManagerD
 
         <div className="admin-shell__content">
           <div className="admin-shell__panel">
-        <Suspense fallback={<TabFallback />}>
-        {activeTab === 'mine' ? (
+        <KeepPane show={activeTab === 'mine'}>
+          <Suspense fallback={<TabFallback />}>
           <ManagerPersonalPanel profile={profile} focusKpiId={mineFocusKpiId} />
-        ) : activeTab === 'employees' ? (
+          </Suspense>
+        </KeepPane>
+        <KeepPane show={activeTab === 'employees'}>
+          <Suspense fallback={<TabFallback />}>
           <Leaderboard managerId={profile.id} onSelectEmployee={handleSelectEmployee} />
-        ) : activeTab === 'kpis' ? (
+          </Suspense>
+        </KeepPane>
+        <KeepPane show={activeTab === 'kpis'}>
+          <Suspense fallback={<TabFallback />}>
           <KpiWorkspace
             panes={[
               {
@@ -275,14 +279,20 @@ export default function ManagerDashboard({ profile, organizationName }: ManagerD
               { id: 'points', label: 'People', hint: 'Weightage and KPI scores for each person.', content: <AdminOrgKpiPointsBoard variant="manager" managerProfile={profile} /> },
             ]}
           />
-        ) : activeTab === 'rewards' ? (
+          </Suspense>
+        </KeepPane>
+        <KeepPane show={activeTab === 'rewards'}>
+          <Suspense fallback={<TabFallback />}>
           <ManagerRewardsPanel
             managerId={profile.id}
             initialAwardId={rewardsNavState?.awardId}
             initialRedemptionId={rewardsNavState?.redemptionId}
             initialSearch={rewardsNavState?.search}
           />
-        ) : activeTab === 'attendance' ? (
+          </Suspense>
+        </KeepPane>
+        <KeepPane show={activeTab === 'attendance'}>
+          <Suspense fallback={<TabFallback />}>
           <div className="app-page-stack">
             <AttendanceLeavePanel
               profile={profile}
@@ -295,11 +305,20 @@ export default function ManagerDashboard({ profile, organizationName }: ManagerD
               <AdminLiveTracking mode="manager" profile={profile} />
             </details>
           </div>
-        ) : activeTab === 'dailyReport' ? (
+          </Suspense>
+        </KeepPane>
+        <KeepPane show={activeTab === 'dailyReport'}>
+          <Suspense fallback={<TabFallback />}>
           <DailyWorkReportPanel profile={profile} />
-        ) : activeTab === 'scoreWeightage' ? (
+          </Suspense>
+        </KeepPane>
+        <KeepPane show={activeTab === 'scoreWeightage'}>
+          <Suspense fallback={<TabFallback />}>
           <ScoreWeightagePanel profile={profile} />
-        ) : (
+          </Suspense>
+        </KeepPane>
+        <KeepPane show={activeTab === 'settings'}>
+          <Suspense fallback={<TabFallback />}>
           <div className="app-settings-stack">
             <BackupCodesLowBanner onOpenSettings={() => setActiveTab('settings')} />
             <div className="app-settings-block">
@@ -317,11 +336,23 @@ export default function ManagerDashboard({ profile, organizationName }: ManagerD
               <AccountSecurityPanel fullName={profile.full_name} />
             </details>
           </div>
-        )}
-        </Suspense>
+          </Suspense>
+        </KeepPane>
           </div>
         </div>
       </div>
     </div>
+    </KeepPane>
+    <KeepPane show={Boolean(selectedEmployee)}>
+      {pinnedEmployee && (
+        <EmployeeDashboard
+          key={pinnedEmployee.id}
+          profile={profile}
+          readOnlyUser={pinnedEmployee}
+          onBackToLeaderboard={handleBackToLeaderboard}
+        />
+      )}
+    </KeepPane>
+    </>
   );
 }

@@ -2,6 +2,7 @@ import { useMemo, useState, lazy, Suspense } from 'react';
 import { FileText, Users } from 'lucide-react';
 import { Profile } from '../utils/kpiHelpers';
 import TabFallback from './TabFallback';
+import KeepPane from './KeepPane';
 import { useHistorySyncedTab } from '../utils/useHistoryNavigation';
 import '../styles/daily-work-reports.css';
 
@@ -84,17 +85,20 @@ export default function HrDailyReportsWorkspace({
         </button>
       </div>
 
-      <Suspense fallback={<TabFallback />}>
-        {tab === 'mine' ? (
+      <KeepPane show={tab === 'mine'}>
+        <Suspense fallback={<TabFallback />}>
           <DailyWorkReportPanel profile={profile} compact />
-        ) : (
+        </Suspense>
+      </KeepPane>
+      <KeepPane show={tab === 'organization'}>
+        <Suspense fallback={<TabFallback />}>
           <AdminDailyWorkReports
             variant="hr"
             initialSearch={initialSearch}
             initialDeptId={initialDeptId}
           />
-        )}
-      </Suspense>
+        </Suspense>
+      </KeepPane>
     </div>
   );
 }

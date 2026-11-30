@@ -3,6 +3,7 @@ import { App as CapApp } from '@capacitor/app';
 import { supabase } from '../lib/supabase';
 import { isNativeApp } from './nativePlatform';
 import { clearGeoHold } from './attendanceBackgroundSession';
+import { clearBrowserPaneDrafts } from './persistedUiState';
 
 /**
  * Sign out after one hour without use. Activity resets the hour.
@@ -33,6 +34,7 @@ function clearAuthStorageSync() {
     sessionStorage.removeItem('scorr-web-tab');
     sessionStorage.removeItem('scorr-tab-id');
     sessionStorage.removeItem('scorr-mfa-ok');
+    clearBrowserPaneDrafts();
     sessionStorage.removeItem(SHIFT_SESSION_KEY);
     // Legacy idle key from pre-1.3.7 sliding timeout
     localStorage.removeItem(LAST_ACTIVITY_KEY);

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import {
   Building2, Loader2, AlertCircle, ArrowLeft, ArrowRight, Mail, Phone, CheckCircle2,
@@ -16,6 +16,7 @@ import { getAuthEmailRedirectTo } from '../utils/authDeepLink';
 import PasswordField from './PasswordField';
 import TimeZonePicker from './TimeZonePicker';
 import { suggestBrowserTimeZone } from '../utils/ianaTimezones';
+import { readSessionJson, removeSessionKey, writeSessionJson } from '../utils/persistedUiState';
 import '../styles/company-register.css';
 
 interface CompanyRegisterProps {
@@ -40,6 +41,21 @@ const INITIAL: CompanyRegistrationForm = {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PAYMENT_METHOD = 'payoneer';
+const REGISTER_DRAFT_KEY = 'scorr-register-draft';
+
+type RegisterDraft = {
+  form: CompanyRegistrationForm;
+  step: 1 | 2;
+  industrySelect: string;
+  phase: 'form' | 'verify';
+  subscriptionToken: string;
+};
+
+function loadRegisterDraft(): RegisterDraft | null {
+  const draft = readSessionJson<RegisterDraft>(REGISTER_DRAFT_KEY);
+  if (!draft?.form) return null;
+  return draft;
+}
 
 function createPayoneerSubscriptionToken(): string {
   const bytes = new Uint8Array(18);
@@ -59,16 +75,32 @@ function Hint({ error, ok }: { error?: string; ok?: string }) {
 }
 
 export default function CompanyRegister({ onBack, onSession, embedded = false }: CompanyRegisterProps) {
-  const [form, setForm] = useState<CompanyRegistrationForm>(INITIAL);
-  const [step, setStep] = useState<1 | 2>(1);
+  const [draft] = useState(loadRegisterDraft);
+  const [form, setForm] = useState<CompanyRegistrationForm>(draft?.form ? { ...INITIAL, ...draft.form } : INITIAL);
+  const [step, setStep] = useState<1 | 2>(draft?.step === 2 ? 2 : 1);
   const [touched, setTouched] = useState<Partial<Record<keyof CompanyRegistrationForm, boolean>>>({});
-  const [industrySelect, setIndustrySelect] = useState('');
+  const [industrySelect, setIndustrySelect] = useState(draft?.industrySelect || '');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [phase, setPhase] = useState<'form' | 'verify'>('form');
+  const [phase, setPhase] = useState<'form' | 'verify'>(draft?.phase === 'verify' ? 'verify' : 'form');
   const [otp, setOtp] = useState('');
   const [otpHint, setOtpHint] = useState('');
-  const [subscriptionToken, setSubscriptionToken] = useState('');
+  const [subscriptionToken, setSubscriptionToken] = useState(draft?.subscriptionToken || '');
+
+  useEffect(() => {
+    const empty = !form.companyName && !form.fullName && !form.email && !form.phone && !form.password && !form.planId;
+    if (empty && phase === 'form' && step === 1) {
+      removeSessionKey(REGISTER_DRAFT_KEY);
+      return;
+    }
+    writeSessionJson(REGISTER_DRAFT_KEY, {
+      form,
+      step,
+      industrySelect,
+      phase,
+      subscriptionToken,
+    } satisfies RegisterDraft);
+  }, [form, step, industrySelect, phase, subscriptionToken]);
 
   const set = <K extends keyof CompanyRegistrationForm>(key: K, value: CompanyRegistrationForm[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -149,6 +181,12 @@ export default function CompanyRegister({ onBack, onSession, embedded = false }:
   };
 
   const finishLogin = async (session: unknown) => {
+    removeSessionKey(REGISTER_DRAFT_KEY);
+    try {
+      sessionStorage.removeItem('scorr-auth-mode');
+    } catch {
+      /* ignore */
+    }
     const { markPortalSessionStart } = await import('../utils/usePortalSessionGuard');
     if (session && onSession) {
       markPortalSessionStart(true);

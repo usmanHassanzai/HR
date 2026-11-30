@@ -22,6 +22,7 @@ import {
   usePortalSessionGuard,
 } from './utils/usePortalSessionGuard';
 import { leaveLoginHash } from './utils/appHashRoute';
+import { clearBrowserPaneDrafts } from './utils/persistedUiState';
 import { syncAttendanceNotificationPref } from './utils/attendanceNotificationPref';
 import {
   clearGeoHold,
@@ -395,6 +396,7 @@ function PortalApp({ initialSession = null, onSignedOut }: PortalAppProps) {
     setPrivilegedMfaOk(false);
     try {
       sessionStorage.removeItem('scorr-mfa-ok');
+      clearBrowserPaneDrafts();
     } catch {
       /* ignore */
     }

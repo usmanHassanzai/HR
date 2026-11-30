@@ -67,6 +67,19 @@ export default function AppUpdateBanner({ forceCheck = false }: { forceCheck?: b
       return;
     }
 
+    if (next.kind === 'refresh') {
+      const hash = window.location.hash.replace(/^#/, '').trim();
+      let fillingAuth = hash === 'login' || hash === 'register';
+      try {
+        const mode = sessionStorage.getItem('scorr-auth-mode');
+        if (mode === 'register' || mode === 'login') fillingAuth = true;
+      } catch {
+        /* ignore */
+      }
+      // A silent refresh here throws away the registration form and can open a saved account.
+      if (fillingAuth) return;
+    }
+
     if (applyingRef.current || alreadyAutoApplied(key)) return;
     applyingRef.current = true;
     markAutoApplied(key);

@@ -226,6 +226,7 @@ const MIGRATIONS = [
   'company_holidays_and_shift_absence_2026-11-30.sql',
   'mark_approved_leave_on_selected_dates_2026-11-30.sql',
   'payoneer_subscription_token_2026-11-30.sql',
+  'two_platform_owners_2026-11-30.sql',
 ];
 
 async function runMigration(filename) {

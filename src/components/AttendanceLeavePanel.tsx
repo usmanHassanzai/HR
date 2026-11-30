@@ -53,6 +53,7 @@ import {
   CalendarCheck, Building2, AlertCircle, CheckCircle2, PartyPopper,
 } from 'lucide-react';
 import CompanyHolidaysPanel from './CompanyHolidaysPanel';
+import KeepPane from './KeepPane';
 import HolidayTodayNotice from './HolidayTodayNotice';
 import { holidayDateKey, localDateYmd, type CompanyHoliday } from '../utils/companyHolidays';
 import '../styles/attendance.css';
@@ -1201,7 +1202,7 @@ export default function AttendanceLeavePanel({
           </button>
         </div>
 
-        {adminTab === 'today' && (
+        <KeepPane show={adminTab === 'today'}>
           <>
             <HolidayTodayNotice today={todayHoliday} upcoming={upcomingHolidays} />
             {renderLeaveTodayNotice()}
@@ -1242,9 +1243,9 @@ export default function AttendanceLeavePanel({
               </section>
             )}
           </>
-        )}
+        </KeepPane>
 
-        {adminTab === 'leave' && (
+        <KeepPane show={adminTab === 'leave'}>
           <>
             {renderLeavePolicy()}
             <section className="admin-attendance-card glass-panel">
@@ -1255,9 +1256,9 @@ export default function AttendanceLeavePanel({
               {renderLeaveApprovals('All caught up — no pending leave requests.')}
             </section>
           </>
-        )}
+        </KeepPane>
 
-        {adminTab === 'remote' && (
+        <KeepPane show={adminTab === 'remote'}>
           <section className="admin-attendance-card glass-panel">
             <h3>
               <UserCheck size={18} /> Mark remote &amp; hybrid staff
@@ -1268,17 +1269,17 @@ export default function AttendanceLeavePanel({
             </p>
             {renderRemoteMarkList()}
           </section>
-        )}
+        </KeepPane>
 
-        {adminTab === 'history' && (
+        <KeepPane show={adminTab === 'history'}>
           <AdminAttendanceDirectory departments={departments} initialUserId={initialUserId} holidays={holidays} />
-        )}
+        </KeepPane>
 
-        {adminTab === 'holidays' && (
+        <KeepPane show={adminTab === 'holidays'}>
           <CompanyHolidaysPanel profile={profile} holidays={holidays} onChanged={() => void loadHolidays()} />
-        )}
+        </KeepPane>
 
-        {adminTab === 'shifts' && (
+        <KeepPane show={adminTab === 'shifts'}>
           <section className="admin-attendance-card glass-panel">
             <h3>
               <CalendarClock size={18} /> Shifts
@@ -1288,7 +1289,7 @@ export default function AttendanceLeavePanel({
             </p>
             <ShiftManagementPanel mode="hr" teamMembers={teamMembers} onUpdate={load} />
           </section>
-        )}
+        </KeepPane>
       </div>
     );
   }
@@ -1391,7 +1392,7 @@ export default function AttendanceLeavePanel({
           </button>
         </div>
 
-        {adminTab === 'remote' && (
+        <KeepPane show={adminTab === 'remote'}>
           <section className="admin-attendance-card glass-panel">
             <h3>
               <UserCheck size={18} /> Mark remote &amp; hybrid staff
@@ -1402,9 +1403,9 @@ export default function AttendanceLeavePanel({
             </p>
             {renderRemoteMarkList()}
           </section>
-        )}
+        </KeepPane>
 
-        {adminTab === 'leave' && (
+        <KeepPane show={adminTab === 'leave'}>
           <>
             {renderLeavePolicy()}
             <section className="admin-attendance-card glass-panel">
@@ -1415,9 +1416,9 @@ export default function AttendanceLeavePanel({
               {renderLeaveApprovals('All caught up — no pending leave requests.')}
             </section>
           </>
-        )}
+        </KeepPane>
 
-        {adminTab === 'shifts' && (
+        <KeepPane show={adminTab === 'shifts'}>
           <section className="admin-attendance-card glass-panel">
             <h3>
               <CalendarClock size={18} /> Shifts
@@ -1427,15 +1428,15 @@ export default function AttendanceLeavePanel({
             </p>
             <ShiftManagementPanel mode="admin" teamMembers={teamMembers} onUpdate={load} />
           </section>
-        )}
+        </KeepPane>
 
-        {adminTab === 'holidays' && (
+        <KeepPane show={adminTab === 'holidays'}>
           <CompanyHolidaysPanel profile={profile} holidays={holidays} onChanged={() => void loadHolidays()} />
-        )}
+        </KeepPane>
 
-        {adminTab === 'history' && (
+        <KeepPane show={adminTab === 'history'}>
           <AdminAttendanceDirectory departments={departments} initialUserId={initialUserId} holidays={holidays} />
-        )}
+        </KeepPane>
       </div>
     );
   }
@@ -1524,7 +1525,7 @@ export default function AttendanceLeavePanel({
           </button>
         </div>
 
-        {managerTab === 'approvals' && (
+        <KeepPane show={managerTab === 'approvals'}>
           <section className="mgr-attendance-card">
             <h3>
               <Inbox size={18} /> Needs your action
@@ -1554,9 +1555,9 @@ export default function AttendanceLeavePanel({
               </div>
             )}
           </section>
-        )}
+        </KeepPane>
 
-        {managerTab === 'today' && (
+        <KeepPane show={managerTab === 'today'}>
           <>
             <HolidayTodayNotice today={todayHoliday} upcoming={upcomingHolidays} />
             {renderLeaveTodayNotice()}
@@ -1573,9 +1574,9 @@ export default function AttendanceLeavePanel({
             {renderQuickStats()}
             {renderLeaveForm('Your leave goes to admin for approval.')}
           </>
-        )}
+        </KeepPane>
 
-        {managerTab === 'team' && (
+        <KeepPane show={managerTab === 'team'}>
           <section className="mgr-attendance-card">
             <h3>
               <Users size={18} /> Mark team attendance
@@ -1621,16 +1622,16 @@ export default function AttendanceLeavePanel({
               </>
             )}
           </section>
-        )}
+        </KeepPane>
 
-        {managerTab === 'history' && (
+        <KeepPane show={managerTab === 'history'}>
           <ManagerTeamAttendanceDirectory
             profile={profile}
             teamMembers={teamMembers}
             refreshKey={historyRefreshKey}
             holidays={holidays}
           />
-        )}
+        </KeepPane>
       </div>
     );
   }
@@ -1733,7 +1734,7 @@ export default function AttendanceLeavePanel({
         </button>
       </div>
 
-      {employeeTab === 'today' && (
+      <KeepPane show={employeeTab === 'today'}>
         <>
           <HolidayTodayNotice today={todayHoliday} upcoming={upcomingHolidays} />
           {renderLeaveTodayNotice()}
@@ -1756,9 +1757,9 @@ export default function AttendanceLeavePanel({
             </section>
           )}
         </>
-      )}
+      </KeepPane>
 
-      {employeeTab === 'leave' && (
+      <KeepPane show={employeeTab === 'leave'}>
         <>
           {renderLeaveForm('Your manager will be notified and can approve the request.')}
           {myLeaves.length > 0 && (
@@ -1789,11 +1790,11 @@ export default function AttendanceLeavePanel({
             </section>
           )}
         </>
-      )}
+      </KeepPane>
 
-      {employeeTab === 'history' && (
+      <KeepPane show={employeeTab === 'history'}>
         <EmployeeAttendanceHistory profile={profile} refreshKey={historyRefreshKey} holidays={holidays} />
-      )}
+      </KeepPane>
     </div>
   );
 }

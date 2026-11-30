@@ -10,6 +10,7 @@ import { emailKpiOverdue } from '../utils/kpiEmail';
 import { runOverdueKpiCheckOnce } from '../utils/overdueKpiCheck';
 import KpiAssignmentDetails from './KpiAssignmentDetails';
 import TabFallback from './TabFallback';
+import KeepPane from './KeepPane';
 import AdminSidebarNav, { findAdminNavIcon, type AdminNavGroup } from './AdminSidebarNav';
 import AdminHamburgerButton from './AdminHamburgerButton';
 import '../styles/admin-dashboard.css';
@@ -889,23 +890,27 @@ export default function EmployeeDashboard({ profile, readOnlyUser, onBackToLeade
 
         <div className="admin-shell__content">
           <div className="admin-shell__panel">
-      {activeTab === 'rewards' && !EMPLOYEE_REWARDS_HIDDEN ? (
+      <KeepPane show={activeTab === 'rewards' && !EMPLOYEE_REWARDS_HIDDEN}>
         <Suspense fallback={<TabFallback />}>
           <EmployeeRewardsPanel userId={activeUser.id} kpis={kpis} />
         </Suspense>
-      ) : activeTab === 'attendance' ? (
+      </KeepPane>
+      <KeepPane show={activeTab === 'attendance'}>
         <Suspense fallback={<TabFallback />}>
         <AttendanceLeavePanel profile={profile} mode={profile.role === 'manager' ? 'manager' : 'employee'} />
         </Suspense>
-      ) : activeTab === 'dailyReport' ? (
+      </KeepPane>
+      <KeepPane show={activeTab === 'dailyReport'}>
         <Suspense fallback={<TabFallback />}>
           <DailyWorkReportPanel profile={profile} />
         </Suspense>
-      ) : activeTab === 'scoreWeightage' ? (
+      </KeepPane>
+      <KeepPane show={activeTab === 'scoreWeightage'}>
         <Suspense fallback={<TabFallback />}>
           <ScoreWeightagePanel profile={activeUser} />
         </Suspense>
-      ) : activeTab === 'settings' ? (
+      </KeepPane>
+      <KeepPane show={activeTab === 'settings'}>
         <Suspense fallback={<TabFallback />}>
         <div className="app-settings-stack">
           <BackupCodesLowBanner />
@@ -927,9 +932,10 @@ export default function EmployeeDashboard({ profile, readOnlyUser, onBackToLeade
           </details>
         </div>
         </Suspense>
-      ) : activeTab === 'kpis' ? (
-        kpiBoard
-      ) : null}
+      </KeepPane>
+      <KeepPane show={activeTab === 'kpis'}>
+        {kpiBoard}
+      </KeepPane>
 
           </div>
         </div>

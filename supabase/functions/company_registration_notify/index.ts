@@ -1,6 +1,6 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 
-const PLATFORM_OWNER_EMAIL = 'info@walfia.ai';
+const PLATFORM_OWNER_EMAILS = ['info@walfia.ai', 'samiya@walfia.ai'];
 
 const ALLOWED_ORIGINS = new Set([
   'https://scorr.walfia.ai',
@@ -53,7 +53,7 @@ serve(async (req) => {
       '',
       'Status: Pending approval',
       'Approve or reject: https://scorr.walfia.ai/platform',
-      '(Or open Admin → Registered Companies while signed in as info@walfia.ai)',
+      '(Or open Admin → Registered Companies while signed in as info@walfia.ai or samiya@walfia.ai)',
     ];
     const text = lines.join('\n');
     const subject = `New company registration: ${companyName}`;
@@ -67,7 +67,7 @@ serve(async (req) => {
         headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           from,
-          to: [PLATFORM_OWNER_EMAIL],
+          to: PLATFORM_OWNER_EMAILS,
           subject,
           html: `<div style="font-family:sans-serif;line-height:1.5"><h2>${subject}</h2><p>${text.replace(/\n/g, '<br>')}</p><hr><small>Scorr — scorr.walfia.ai</small></div>`,
         }),
@@ -77,11 +77,11 @@ serve(async (req) => {
         console.error('[company_registration_notify] Resend', err);
         return json(req, { error: err, sent: false }, 502);
       }
-      return json(req, { sent: true, provider: 'resend', to: PLATFORM_OWNER_EMAIL });
+      return json(req, { sent: true, provider: 'resend', to: PLATFORM_OWNER_EMAILS });
     }
 
-    console.log(`[company_registration_notify] No RESEND_API_KEY — logged only\nTo: ${PLATFORM_OWNER_EMAIL}\nSubject: ${subject}\n${text}`);
-    return json(req, { sent: true, provider: 'log', to: PLATFORM_OWNER_EMAIL });
+    console.log(`[company_registration_notify] No RESEND_API_KEY — logged only\nTo: ${PLATFORM_OWNER_EMAILS.join(', ')}\nSubject: ${subject}\n${text}`);
+    return json(req, { sent: true, provider: 'log', to: PLATFORM_OWNER_EMAILS });
   } catch (e) {
     return json(req, { error: String(e) }, 500);
   }

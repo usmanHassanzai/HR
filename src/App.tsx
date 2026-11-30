@@ -65,7 +65,15 @@ function hasCachedSupabaseSession(): boolean {
   return false;
 }
 
+function isAuthScreen(): boolean {
+  const hash = window.location.hash.replace(/^#/, '').trim();
+  return hash === 'login' || hash === 'register';
+}
+
 function shouldBootIntoPortal(): boolean {
+  // A person filling Sign in or Register must stay on that form, even if this
+  // browser still has an older account session.
+  if (isAuthScreen()) return false;
   return hasCachedSupabaseSession() || isAppHash();
 }
 
@@ -111,7 +119,7 @@ function WebMarketingRoot() {
     setPortalSession(null);
     setBoot('marketing');
     try {
-      if (isAppHash() || window.location.hash === '#login') {
+      if (isAppHash() || window.location.hash === '#login' || window.location.hash === '#register') {
         clearAppHashToRoot();
       }
       const st = window.history.state && typeof window.history.state === 'object'

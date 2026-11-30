@@ -38,8 +38,8 @@ export default function CompanyPendingScreen({ company, onLogout }: CompanyPendi
                 <Bell size={16} /> Please wait for admin approval
               </p>
               <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: 1.6, margin: 0 }}>
-                Your registration has been received and details were sent to <strong>info@walfia.ai</strong>.
-                The platform owner will review your organization. You cannot open the dashboard until they approve —
+                Your registration has been received and details were sent to <strong>info@walfia.ai</strong> and <strong>samiya@walfia.ai</strong>.
+                A Scorr owner will review your organization. You cannot open the dashboard until they approve —
                 this page updates automatically when access is granted.
               </p>
             </div>
@@ -59,7 +59,7 @@ export default function CompanyPendingScreen({ company, onLogout }: CompanyPendi
             </div>
             <p style={{ color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '1rem' }}>
               Your 3-day free trial is complete. Pay to keep using Scorr.
-              Access for this organization stays closed until the Scorr owner (<strong>info@walfia.ai</strong>) approves it.
+              Access for this organization stays closed until a Scorr owner (<strong>info@walfia.ai</strong> or <strong>samiya@walfia.ai</strong>) approves it.
             </p>
           </>
         )}
@@ -72,7 +72,7 @@ export default function CompanyPendingScreen({ company, onLogout }: CompanyPendi
             <p style={{ color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '1rem' }}>
               Your organization is paused by the platform owner
               {company.paused_reason && company.paused_reason !== 'billing' ? ` (${company.paused_reason})` : ' (usually billing)'}.
-              Nobody in this company can open Scorr until <strong>info@walfia.ai</strong> resumes access.
+              Nobody in this company can open Scorr until <strong>info@walfia.ai</strong> or <strong>samiya@walfia.ai</strong> resumes access.
             </p>
           </>
         )}

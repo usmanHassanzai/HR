@@ -66,7 +66,9 @@ export interface PlatformNotification {
   created_at: string;
 }
 
-export const PLATFORM_OWNER_EMAIL = 'info@walfia.ai';
+/** Both people who own the Scorr project. */
+export const PLATFORM_OWNER_EMAILS = ['info@walfia.ai', 'samiya@walfia.ai'] as const;
+export const PLATFORM_OWNER_EMAIL = PLATFORM_OWNER_EMAILS[0];
 export const PLATFORM_PATH = '/platform';
 export const DELETE_ACCOUNT_PATH = '/delete-account';
 
@@ -129,7 +131,8 @@ export const EMPLOYEE_COUNT_OPTIONS = PRICING_PLANS.map(
 export function isPlatformOwner(profile: { email?: string; is_platform_owner?: boolean } | null): boolean {
   if (!profile) return false;
   if (profile.is_platform_owner) return true;
-  return profile.email?.toLowerCase() === PLATFORM_OWNER_EMAIL.toLowerCase();
+  const email = profile.email?.toLowerCase();
+  return PLATFORM_OWNER_EMAILS.some((owner) => owner === email);
 }
 
 export function isPlatformRoute(): boolean {
@@ -157,12 +160,12 @@ export function buildRegistrationEmailBody(form: CompanyRegistrationForm): strin
     `Team size: ${form.employeeCount || '—'}`,
     `Plan after trial: ${PRICING_PLANS.find((plan) => plan.id === form.planId)?.name || '—'}`,
     '',
-    'Status: Pending approval by info@walfia.ai',
+    'Status: Pending approval by info@walfia.ai or samiya@walfia.ai',
     'Approve or reject: https://scorr.walfia.ai/platform',
   ].filter(Boolean).join('\n');
 }
 
-/** Notify platform owner (info@walfia.ai) of a new company registration. Best-effort. */
+/** Notify both Scorr owners of a new company registration. Best-effort. */
 export async function notifyPlatformOwnerOfRegistration(
   form: CompanyRegistrationForm,
 ): Promise<void> {

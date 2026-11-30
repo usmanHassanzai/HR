@@ -41,3 +41,19 @@ export function writeSessionString(key: string, value: string): void {
     /* ignore */
   }
 }
+
+/** Drafts for pages kept open in this browser tab. */
+export const BROWSER_PANE_PREFIX = 'scorr-browser-pane:';
+
+export function clearBrowserPaneDrafts(): void {
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < sessionStorage.length; i += 1) {
+      const key = sessionStorage.key(i);
+      if (key && key.startsWith(BROWSER_PANE_PREFIX)) keys.push(key);
+    }
+    for (const key of keys) sessionStorage.removeItem(key);
+  } catch {
+    /* private mode */
+  }
+}

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import KeepPane from './KeepPane';
 
 export interface KpiWorkspacePane {
   id: string;
@@ -34,7 +35,13 @@ export default function KpiWorkspace({
         ))}
       </div>
       {current?.hint && <p className="kpi-workbench__hint">{current.hint}</p>}
-      <div className="kpi-workbench__body">{current?.content}</div>
+      <div className="kpi-workbench__body">
+        {panes.map((pane) => (
+          <KeepPane key={pane.id} show={pane.id === current?.id}>
+            {pane.content}
+          </KeepPane>
+        ))}
+      </div>
     </div>
   );
 }

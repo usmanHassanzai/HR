@@ -5,6 +5,7 @@ import BrandLogo from './BrandLogo';
 import PasswordField from './PasswordField';
 import DemoLoginShortcuts from './DemoLoginShortcuts';
 import CompanyRegister from './CompanyRegister';
+import KeepPane from './KeepPane';
 import { isAppShell, isNativeApp } from '../utils/nativePlatform';
 import { loginFailureMessage } from '../utils/loginErrors';
 import { requestForgotPassword } from '../utils/forgotPassword';
@@ -247,14 +248,17 @@ export default function Login({
         <AuthModeTabs mode={authMode} onChange={setAuthMode} compact={embedded || appMode} />
       )}
 
-      {authMode === 'register' && enableCompanyRegister ? (
-        <CompanyRegister
-          embedded
-          onBack={() => setAuthMode('login')}
-          onRegistered={() => setAuthMode('login')}
-          onSession={onLoginSuccess}
-        />
-      ) : (
+      {enableCompanyRegister && (
+        <KeepPane show={authMode === 'register'}>
+          <CompanyRegister
+            embedded
+            onBack={() => setAuthMode('login')}
+            onRegistered={() => setAuthMode('login')}
+            onSession={onLoginSuccess}
+          />
+        </KeepPane>
+      )}
+      <KeepPane show={!(enableCompanyRegister && authMode === 'register')}>
         <>
           {(!embedded || appMode) && (
           <div className="login-brand">
@@ -451,7 +455,7 @@ export default function Login({
             />
           )}
         </>
-      )}
+      </KeepPane>
     </div>
   );
 

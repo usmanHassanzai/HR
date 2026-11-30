@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import { BarChart2, CalendarClock, Gift, KeyRound, Settings } from 'lucide-react';
 import { Profile } from '../utils/kpiHelpers';
 import TabFallback from './TabFallback';
+import KeepPane from './KeepPane';
 import ChangePasswordModal from './ChangePasswordModal';
 import AdminSidebarNav, { findAdminNavIcon, type AdminNavGroup } from './AdminSidebarNav';
 import AdminHamburgerButton from './AdminHamburgerButton';
@@ -158,10 +159,13 @@ export default function HrDashboard({ profile, organizationName }: HrDashboardPr
 
         <div className="admin-shell__content">
           <div className="admin-shell__panel">
-            <Suspense fallback={<TabFallback />}>
-              {activeTab === 'mine' ? (
+            <KeepPane show={activeTab === 'mine'}>
+              <Suspense fallback={<TabFallback />}>
                 <ManagerPersonalPanel profile={profile} focusKpiId={mineFocusKpiId} />
-              ) : activeTab === 'attendance' ? (
+              </Suspense>
+            </KeepPane>
+            <KeepPane show={activeTab === 'attendance'}>
+              <Suspense fallback={<TabFallback />}>
                 <div className="hr-page-stack">
                   <section className="hr-intro glass-panel">
                     <div className="hr-intro__copy">
@@ -178,9 +182,15 @@ export default function HrDashboard({ profile, organizationName }: HrDashboardPr
                   </section>
                   <AttendanceLeavePanel profile={profile} mode="hr" initialAdminTab="history" />
                 </div>
-              ) : activeTab === 'rewards' ? (
+              </Suspense>
+            </KeepPane>
+            <KeepPane show={activeTab === 'rewards'}>
+              <Suspense fallback={<TabFallback />}>
                 <AdminRewards />
-              ) : (
+              </Suspense>
+            </KeepPane>
+            <KeepPane show={activeTab === 'settings'}>
+              <Suspense fallback={<TabFallback />}>
                 <div className="app-settings-stack">
                   <BackupCodesLowBanner onOpenSettings={() => setActiveTab('settings')} />
                   <div className="app-settings-block">
@@ -202,8 +212,8 @@ export default function HrDashboard({ profile, organizationName }: HrDashboardPr
                     <AccountSecurityPanel fullName={profile.full_name} />
                   </details>
                 </div>
-              )}
-            </Suspense>
+              </Suspense>
+            </KeepPane>
           </div>
         </div>
       </div>
