@@ -39,6 +39,7 @@ export default function AdminEditUserModal({
   onClose,
   onSaved,
 }: AdminEditUserModalProps) {
+  const [email, setEmail] = useState(user.email);
   const [fullName, setFullName] = useState(user.full_name);
   const [role, setRole] = useState<UserRole>(user.role);
   const [departmentId, setDepartmentId] = useState(user.department_id ?? '');
@@ -81,8 +82,13 @@ export default function AdminEditUserModal({
     setError('');
 
     const name = fullName.trim();
+    const nextEmail = email.trim().toLowerCase();
     if (!name) {
       setError('Full name is required.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
+      setError('Enter a valid email address.');
       return;
     }
     if (roleNeedsDepartment(role) && !departmentId) {
@@ -100,6 +106,14 @@ export default function AdminEditUserModal({
 
     setLoading(true);
     try {
+      if (nextEmail !== user.email.trim().toLowerCase()) {
+        const { error: emailError } = await supabase.rpc('admin_update_user_email', {
+          p_user_id: user.id,
+          p_email: nextEmail,
+        });
+        if (emailError) throw emailError;
+      }
+
       const { error: updateError } = await supabase.rpc('admin_update_user_account', {
         p_user_id: user.id,
         p_full_name: name,
@@ -136,9 +150,9 @@ export default function AdminEditUserModal({
               <Pencil size={16} color="white" />
             </div>
             <div className="admin-edit-user-modal__titles">
-              <h3>Edit role, department & reports to</h3>
+              <h3>Edit person</h3>
               <p>
-                Update access and team placement for <strong>{user.email}</strong>
+                Update the login email, role, and team placement for <strong>{user.full_name}</strong>
               </p>
             </div>
           </div>
@@ -182,10 +196,18 @@ export default function AdminEditUserModal({
             )}
 
             <div className="form-group" style={{ margin: 0 }}>
-              <label>Email</label>
-              <input className="input-field" type="email" value={user.email} disabled readOnly />
+              <label htmlFor="edit-user-email">Email *</label>
+              <input
+                id="edit-user-email"
+                className="input-field"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                autoComplete="off"
+              />
               <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                Login email cannot be changed here. Reset password from the users list if needed.
+                They sign in with this email. The password stays the same.
               </span>
             </div>
 

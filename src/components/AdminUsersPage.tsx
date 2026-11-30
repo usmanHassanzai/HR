@@ -651,7 +651,7 @@ export default function AdminUsersPage({
             onEditUser(u);
           }}
         >
-          <Pencil size={16} /> Edit role, department & reports to
+          <Pencil size={16} /> Edit email, role & reports to
         </button>
       )}
       <button
@@ -803,7 +803,7 @@ export default function AdminUsersPage({
         <button
           type="button"
           className="people-actions__btn"
-          title={`Edit role, department, and reports-to for ${u.full_name}`}
+          title={`Edit email, role, and team placement for ${u.full_name}`}
           onClick={() => {
             closeMoreMenu();
             onEditUser(u);

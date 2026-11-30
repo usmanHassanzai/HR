@@ -230,6 +230,7 @@ const MIGRATIONS = [
   'company_employee_limit_2026-11-30.sql',
   'leave_requests_hr_same_company_2026-11-30.sql',
   'org_isolation_no_cross_links_2026-11-30.sql',
+  'admin_hr_update_user_email_2026-11-30.sql',
 ];
 
 async function runMigration(filename) {

@@ -656,7 +656,7 @@ export default function AdminUserHubModal({
                     onEditUser(user);
                   }}
                 >
-                  <Pencil size={14} /> Edit Profile & Role
+                  <Pencil size={14} /> Edit email & profile
                 </button>
               )}
               <button
