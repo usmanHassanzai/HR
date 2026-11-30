@@ -3,6 +3,7 @@ import { App as CapApp } from '@capacitor/app';
 import { supabase } from '../lib/supabase';
 import { isNativeApp } from './nativePlatform';
 import { clearGeoHold } from './attendanceBackgroundSession';
+import { markUserSignedOut } from './explicitSignOut';
 import { clearBrowserPaneDrafts } from './persistedUiState';
 
 /**
@@ -156,6 +157,7 @@ export async function lockPortalSession(options?: { force?: boolean; reason?: Au
   lockingSession = true;
   try {
     if (options?.reason) setAuthNotice(options.reason);
+    markUserSignedOut();
     clearGeoHold();
     // R32: shift-end / session lock must NOT stop device-token auto attendance.
     // Remember-me: never call clearRememberedLogin / clearLoginCredentials here.

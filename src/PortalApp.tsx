@@ -6,10 +6,12 @@ import RouteErrorBoundary from './components/RouteErrorBoundary';
 import DemoModeBanner from './components/DemoModeBanner';
 import {
   isAppShell,
+  isDesktopApp,
   isNativeApp,
   notifyDesktopLogin,
   notifyDesktopWorkspace,
 } from './utils/nativePlatform';
+import { isUserSignedOut, markUserSignedOut } from './utils/explicitSignOut';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { applyBranding, fetchCompanyBranding, loadBranding } from './lib/branding';
 import { isDemoProfile } from './utils/demoMode';
@@ -242,6 +244,11 @@ function PortalApp({ initialSession = null, onSignedOut }: PortalAppProps) {
     let cancelled = false;
 
     void (async () => {
+      if (isUserSignedOut()) {
+        setSession(null);
+        if (!cancelled) setLoading(false);
+        return;
+      }
       const activeSession = initialSession ?? (await supabase.auth.getSession()).data.session;
       if (cancelled) return;
       if (activeSession?.user && isPortalSessionExpired()) {
@@ -259,6 +266,7 @@ function PortalApp({ initialSession = null, onSignedOut }: PortalAppProps) {
     })();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, activeSession) => {
+      if (isUserSignedOut() && activeSession) return;
       setSession(activeSession);
       if (event === 'TOKEN_REFRESHED') {
         // Refresh must not extend past the absolute 1-hour login window.
@@ -382,14 +390,15 @@ function PortalApp({ initialSession = null, onSignedOut }: PortalAppProps) {
   };
 
   const handleLogout = () => {
-    if (isGeoHold()) {
+    if (isGeoHold() && (isNativeApp() || isDesktopApp())) {
       setGeoHold(true);
       applyBranding(loadBranding(false));
       // Return to landing / login UI — GPS keeps running with no banner.
       onSignedOut?.();
       return;
     }
-    void supabase.auth.signOut();
+    markUserSignedOut();
+    void supabase.auth.signOut({ scope: 'local' });
     setSession(null);
     setProfile(null);
     setCompany(null);

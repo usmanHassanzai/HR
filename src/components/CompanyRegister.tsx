@@ -17,6 +17,7 @@ import PasswordField from './PasswordField';
 import TimeZonePicker from './TimeZonePicker';
 import { suggestBrowserTimeZone } from '../utils/ianaTimezones';
 import { readSessionJson, removeSessionKey, writeSessionJson } from '../utils/persistedUiState';
+import { clearUserSignedOut, markUserSignedOut } from '../utils/explicitSignOut';
 import '../styles/company-register.css';
 
 interface CompanyRegisterProps {
@@ -189,14 +190,17 @@ export default function CompanyRegister({ onBack, onSession, embedded = false }:
     }
     const { markPortalSessionStart } = await import('../utils/usePortalSessionGuard');
     if (session && onSession) {
+      clearUserSignedOut();
       markPortalSessionStart(true);
       onSession(session);
       return;
     }
+    clearUserSignedOut();
     const { data } = await supabase.auth.signInWithPassword({
       email: form.email.trim(),
       password: form.password,
     });
+    if (!data.session) markUserSignedOut();
     if (data.session && onSession) {
       markPortalSessionStart(true);
       onSession(data.session);

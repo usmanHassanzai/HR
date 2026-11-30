@@ -12,6 +12,8 @@ import {
   lockDashboardForGeo,
   shouldContinueGpsAfterLogout,
 } from '../utils/attendanceBackgroundSession';
+import { markUserSignedOut } from '../utils/explicitSignOut';
+import { isDesktopApp, isNativeApp } from '../utils/nativePlatform';
 import { pingAttendanceBeforeLogout } from '../utils/geoAttendance';
 
 interface HeaderProps {
@@ -55,19 +57,24 @@ export default function Header({ profile, organizationName, onLogout, onNavigate
   const handleLogout = async () => {
     try {
       // Sign out only — keep MFA trust / Remember me. Forget device is in Account Security.
-      if (await shouldContinueGpsAfterLogout(profile)) {
-        // Leave session + native GPS running; hide dashboard UI only.
+      if ((await shouldContinueGpsAfterLogout(profile)) && (isNativeApp() || isDesktopApp())) {
+        // Phone and desktop apps may keep GPS running. The browser must sign out.
         lockDashboardForGeo();
         onLogout();
         return;
       }
       await pingAttendanceBeforeLogout();
-      // R32: dashboard logout must NOT stop device-token auto attendance.
-      await supabase.auth.signOut();
-      onLogout();
     } catch (err) {
       console.error('Logout error:', err);
     }
+    // R32: dashboard logout must NOT stop device-token auto attendance.
+    markUserSignedOut();
+    try {
+      await supabase.auth.signOut({ scope: 'local' });
+    } catch (err) {
+      console.error('Logout error:', err);
+    }
+    onLogout();
   };
 
   const getRoleBadge = (role: string) => {

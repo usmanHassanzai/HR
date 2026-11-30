@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import { usePortalSessionGuard } from '../utils/usePortalSessionGuard';
 import { Profile } from '../utils/kpiHelpers';
 import { isPlatformOwner } from '../utils/companyHelpers';
+import { isUserSignedOut, markUserSignedOut } from '../utils/explicitSignOut';
 import Login from './Login';
 import PlatformCompaniesConsole from './PlatformCompaniesConsole';
 import PrivilegedMfaGate from './PrivilegedMfaGate';
@@ -31,6 +32,12 @@ export default function PlatformOwnerPortal() {
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data: { session: s } }) => {
+      if (isUserSignedOut()) {
+        await supabase.auth.signOut({ scope: 'local' });
+        setSession(null);
+        setLoading(false);
+        return;
+      }
       if (s?.user) {
         const ok = await loadProfile(s.user.id);
         if (!ok) {
@@ -68,7 +75,8 @@ export default function PlatformOwnerPortal() {
   };
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
+    markUserSignedOut();
+    await supabase.auth.signOut({ scope: 'local' });
     setSession(null);
     setProfile(null);
     setMfaOk(false);

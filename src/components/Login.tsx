@@ -19,6 +19,7 @@ import {
   saveRememberedLogin,
 } from '../utils/rememberedLogin';
 import { authNoticeMessage, consumeAuthNotice, markPortalSessionStart } from '../utils/usePortalSessionGuard';
+import { clearUserSignedOut, markUserSignedOut } from '../utils/explicitSignOut';
 
 interface LoginProps {
   onLoginSuccess: (session: any) => void;
@@ -180,12 +181,14 @@ export default function Login({
 
     try {
       await assertLoginAllowed(email);
+      clearUserSignedOut();
       const { data, error: authError } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
 
       if (authError) {
+        markUserSignedOut();
         await recordLoginAttempt({ email, success: false, acceptedPolicy: true });
         setError(loginFailureMessage(authError.message));
       } else if (data.session) {

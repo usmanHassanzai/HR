@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 import { DEMO_ACCOUNTS } from '../utils/demoMode';
 import { loginFailureMessage } from '../utils/loginErrors';
 import { assertLoginAllowed, recordLoginAttempt } from '../utils/loginSecurity';
+import { clearUserSignedOut, markUserSignedOut } from '../utils/explicitSignOut';
 
 const ICONS = {
   shield: Shield,
@@ -39,8 +40,10 @@ export default function DemoLoginShortcuts({
         return;
       }
       await assertLoginAllowed(email);
+      clearUserSignedOut();
       const { data, error: authError } = await supabase.auth.signInWithPassword({ email, password });
       if (authError) {
+        markUserSignedOut();
         await recordLoginAttempt({ email, success: false, acceptedPolicy: true });
         setError(loginFailureMessage(authError.message));
       } else if (data.session) {

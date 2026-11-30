@@ -8,6 +8,7 @@ import AppUpdateBanner from './components/AppUpdateBanner';
 import { isAppShell } from './utils/nativePlatform';
 import { isDeleteAccountRoute, isPlatformRoute } from './utils/companyHelpers';
 import { isGeoHold, clearGeoHold } from './utils/attendanceBackgroundSession';
+import { isUserSignedOut } from './utils/explicitSignOut';
 import { clearAppHashToRoot, isAppHash, leaveLoginHash } from './utils/appHashRoute';
 
 const PortalApp = lazy(() => import('./PortalApp'));
@@ -71,6 +72,8 @@ function isAuthScreen(): boolean {
 }
 
 function shouldBootIntoPortal(): boolean {
+  // Sign out must stay signed out, even if a token is still in this browser.
+  if (isUserSignedOut()) return false;
   // A person filling Sign in or Register must stay on that form, even if this
   // browser still has an older account session.
   if (isAuthScreen()) return false;
@@ -194,7 +197,13 @@ function WebMarketingRoot() {
 
       const { data: { session } } = await supabase.auth.getSession();
       if (cancelled) return;
-      if (session?.user && isPortalSessionExpired()) {
+      if (isUserSignedOut()) {
+        await supabase.auth.signOut({ scope: 'local' });
+        if (!cancelled) {
+          clearAppHashToRoot();
+          setBoot('marketing');
+        }
+      } else if (session?.user && isPortalSessionExpired()) {
         await lockPortalSession({ force: true, reason: 'session_expired' });
         if (!cancelled) {
           clearAppHashToRoot();
@@ -211,6 +220,10 @@ function WebMarketingRoot() {
       }
 
       const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
+        if (isUserSignedOut()) {
+          if (event === 'SIGNED_OUT') exitPortal();
+          return;
+        }
         if (event === 'SIGNED_IN' && nextSession?.user) {
           markPortalSessionStart(true);
           enterPortal(nextSession);

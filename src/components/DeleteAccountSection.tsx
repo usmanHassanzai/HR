@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Loader2, Trash2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { markUserSignedOut } from '../utils/explicitSignOut';
 import PasswordField from './PasswordField';
 
 export type AccountDeletionInfo = {
@@ -116,7 +117,8 @@ export default function DeleteAccountSection({ onDeleted, embedded }: DeleteAcco
         deleteCompany: ownerNeedsCompanyWipe ? true : deleteCompany || (info?.is_company_owner && (info?.other_members ?? 0) === 0),
       });
       try {
-        await supabase.auth.signOut();
+        markUserSignedOut();
+        await supabase.auth.signOut({ scope: 'local' });
       } catch {
         /* session may already be invalid */
       }
