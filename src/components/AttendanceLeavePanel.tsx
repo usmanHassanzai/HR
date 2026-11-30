@@ -272,72 +272,11 @@ export default function AttendanceLeavePanel({
   const checkedOutToday = checkedInToday && !!todayRecord?.clock_out_at;
   const isRemoteWorker = profile.work_mode === 'remote';
   const isHybridWorker = profile.work_mode === 'hybrid';
-  const pendingCount = pendingLeaves.length;
 
-  const mapLeaveRows = (rows: LeaveRequest[], members: Profile[]): PendingLeaveRequest[] => {
-    const info = new Map(members.map((m) => [m.id, m]));
-    return rows.map((lr) => {
-      const person = info.get(lr.user_id);
-      return {
-        id: lr.id,
-        user_id: lr.user_id,
-        leave_type: lr.leave_type,
-        leave_custom_type: lr.leave_custom_type,
-        start_date: lr.start_date,
-        end_date: lr.end_date,
-        days_count: lr.days_count,
-        reason: lr.reason,
-        status: lr.status,
-        created_at: lr.created_at,
-        employee_name: person?.full_name || 'Employee',
-        employee_email: person?.email || '',
-        employee_role: person?.role || 'employee',
-      };
-    });
-  };
-
-  const loadPendingLeavesForManager = async (reports: Profile[]): Promise<PendingLeaveRequest[]> => {
-    const employeeReports = reports.filter((r) => r.role === 'employee');
-    const reportIds = employeeReports.map((r) => r.id);
-    if (reportIds.length === 0) return [];
-
-    const { data, error } = await supabase
-      .from('leave_requests')
-      .select('*')
-      .in('user_id', reportIds)
-      .eq('status', 'pending')
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      const { data: rpcData, error: rpcError } = await supabase.rpc('get_pending_leave_requests');
-      if (rpcError) throw new Error(rpcError.message);
-      return (rpcData || []) as PendingLeaveRequest[];
-    }
-    return mapLeaveRows((data || []) as LeaveRequest[], employeeReports);
-  };
-
-  const loadPendingLeavesForAdmin = async (): Promise<PendingLeaveRequest[]> => {
-    const { data: users, error: usersErr } = await supabase.rpc('get_all_users_admin');
-    if (usersErr) throw new Error(usersErr.message);
-    const members = ((users || []) as Profile[]).filter((u) => u.role !== 'admin' && !u.is_demo);
-
-    const { data, error } = await supabase
-      .from('leave_requests')
-      .select('*')
-      .eq('status', 'pending')
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      const { data: rpcData, error: rpcError } = await supabase.rpc('get_pending_leave_requests');
-      if (rpcError) throw new Error(rpcError.message);
-      return (rpcData || []) as PendingLeaveRequest[];
-    }
-
-    const allowedIds = new Set(members.map((m) => m.id));
-    return mapLeaveRows(
-      ((data || []) as LeaveRequest[]).filter((lr) => allowedIds.has(lr.user_id)),
-      members
-    );
+  const loadPendingLeavesForHr = async (): Promise<PendingLeaveRequest[]> => {
+    const { data, error } = await supabase.rpc('get_pending_leave_requests');
+    if (error) throw new Error(error.message);
+    return ((data || []) as PendingLeaveRequest[]).filter((row) => row.user_id !== userId);
   };
 
   const load = useCallback(async (opts?: { silent?: boolean }) => {
@@ -362,13 +301,7 @@ export default function AttendanceLeavePanel({
         ] = await Promise.all([
           supabase.rpc('get_departments'),
           supabase.rpc('get_all_users_admin'),
-          mode === 'admin' || mode === 'hr'
-            ? loadPendingLeavesForAdmin().then((rows) =>
-                mode === 'hr'
-                  ? rows.filter((r) => r.user_id !== userId && r.employee_role === 'employee')
-                  : rows,
-              )
-            : Promise.resolve([] as PendingLeaveRequest[]),
+          loadPendingLeavesForHr(),
           supabase
             .from('attendance_records')
             .select('*')
@@ -459,8 +392,7 @@ export default function AttendanceLeavePanel({
         const team = (reports || []) as Profile[];
         setTeamMembers(team);
         if (team[0] && !markUserId) setMarkUserId(team[0].id);
-
-        setPendingLeaves(await loadPendingLeavesForManager(team));
+        setPendingLeaves([]);
 
         const { data: deptData } = await supabase.rpc('get_departments');
         setDepartments((deptData || []) as Department[]);
@@ -648,11 +580,7 @@ export default function AttendanceLeavePanel({
     if (error) setMsg(error.message);
     else {
       if (data) await emailLeaveRequestNotifications(data);
-      setMsg(
-        profile.role === 'manager' || profile.role === 'hr'
-          ? 'Leave request sent. Admin will review it.'
-          : 'Leave request sent. Your manager will review it.'
-      );
+      setMsg('Leave request sent to HR in your organization.');
       setLeaveStart('');
       setLeaveEnd('');
       setLeaveReason('');
@@ -1218,7 +1146,7 @@ export default function AttendanceLeavePanel({
             )}
             {renderLeavePolicy()}
             {renderQuickStats()}
-            {renderLeaveForm('Your leave goes to admin for approval (you report to admin).')}
+            {renderLeaveForm('Your leave goes only to HR in this organization.')}
             {myLeaves.length > 0 && (
               <section className="admin-attendance-card glass-panel">
                 <h3>
@@ -1252,7 +1180,7 @@ export default function AttendanceLeavePanel({
               <h3>
                 <Inbox size={18} /> Pending leave requests
               </h3>
-              <p>Review time-off requests from employees and managers across all departments.</p>
+              <p>Requests from this organization only. HR reviews every leave request.</p>
               {renderLeaveApprovals('All caught up — no pending leave requests.')}
             </section>
           </>
@@ -1306,7 +1234,7 @@ export default function AttendanceLeavePanel({
             <div>
               <h2 className="admin-attendance-header__title">Attendance &amp; Leave</h2>
               <p className="admin-attendance-header__subtitle">
-                Review leave requests and browse every employee&apos;s attendance history by department.
+                Leave requests go to HR in this organization. Browse attendance history by department.
                 Check-ins are approved automatically and stored with date and time — download reports anytime.
               </p>
             </div>
@@ -1315,8 +1243,8 @@ export default function AttendanceLeavePanel({
           <div className="admin-attendance-stats">
             <div className="admin-attendance-stat">
               <Inbox size={16} />
-              <span className="admin-attendance-stat__label">Pending leave</span>
-              <strong>{pendingLeaves.length}</strong>
+              <span className="admin-attendance-stat__label">{pendingLeaves.length > 0 ? 'Pending leave' : 'Leave review'}</span>
+              <strong>{pendingLeaves.length > 0 ? pendingLeaves.length : 'HR'}</strong>
             </div>
             <div className="admin-attendance-stat">
               <Building2 size={16} />
@@ -1348,7 +1276,7 @@ export default function AttendanceLeavePanel({
             type="button"
             className={`tab-btn ${adminTab === 'leave' ? 'tab-btn--active' : ''}`}
             onClick={() => setAdminTab('leave')}
-            aria-label="Leave approvals"
+            aria-label="Leave"
           >
             <Inbox size={16} />
             <span>Leave</span>
@@ -1410,10 +1338,16 @@ export default function AttendanceLeavePanel({
             {renderLeavePolicy()}
             <section className="admin-attendance-card glass-panel">
               <h3>
-                <Inbox size={18} /> Pending leave requests
+                <Inbox size={18} /> Leave requests
               </h3>
-              <p>Review time-off requests from employees and managers across all departments.</p>
-              {renderLeaveApprovals('All caught up — no pending leave requests.')}
+              {pendingLeaves.length > 0 ? (
+                <>
+                  <p>This organization has no HR user yet, so these requests stay with you. They are not sent to another organization.</p>
+                  {renderLeaveApprovals('All caught up — no pending leave requests.')}
+                </>
+              ) : (
+                <p>Leave requests stay in this organization and are reviewed by HR. They are not sent to another organization.</p>
+              )}
             </section>
           </>
         </KeepPane>
@@ -1453,27 +1387,22 @@ export default function AttendanceLeavePanel({
             <div>
               <h2 className="mgr-attendance-header__title">Attendance &amp; Leave</h2>
               <p className="mgr-attendance-header__subtitle">
-                Approve team leave, mark attendance, and download your own or each employee&apos;s
+                Leave requests go to HR in this organization. Download your own or each employee&apos;s
                 history as a monthly or yearly report. Check-ins are approved automatically.
               </p>
             </div>
           </div>
 
           <div className="mgr-attendance-stats">
-            <div className={`mgr-attendance-stat${pendingCount > 0 ? ' mgr-attendance-stat--warn' : ''}`}>
+            <div className="mgr-attendance-stat">
               <Inbox size={16} />
-              <span className="mgr-attendance-stat__label">Pending approvals</span>
-              <strong>{pendingCount}</strong>
+              <span className="mgr-attendance-stat__label">Leave review</span>
+              <strong>HR</strong>
             </div>
             <div className="mgr-attendance-stat">
               <Users size={16} />
               <span className="mgr-attendance-stat__label">Team members</span>
               <strong>{teamMembers.length}</strong>
-            </div>
-            <div className="mgr-attendance-stat">
-              <ClipboardList size={16} />
-              <span className="mgr-attendance-stat__label">Leave requests</span>
-              <strong>{pendingLeaves.length}</strong>
             </div>
             <div className="mgr-attendance-stat">
               <CheckCircle size={16} />
@@ -1499,8 +1428,7 @@ export default function AttendanceLeavePanel({
             className={`tab-btn ${managerTab === 'approvals' ? 'tab-btn--active' : ''}`}
             onClick={() => setManagerTab('approvals')}
           >
-            <ClipboardList size={16} /> Approvals
-            {pendingCount > 0 && <span className="mgr-attendance-count-badge">{pendingCount}</span>}
+            <ClipboardList size={16} /> Leave
           </button>
           <button
             type="button"
@@ -1528,32 +1456,9 @@ export default function AttendanceLeavePanel({
         <KeepPane show={managerTab === 'approvals'}>
           <section className="mgr-attendance-card">
             <h3>
-              <Inbox size={18} /> Needs your action
+              <Inbox size={18} /> Leave
             </h3>
-            <p className="mgr-attendance-card__subtitle">Approve leave requests from your direct reports. Check-ins are approved automatically.</p>
-
-            {pendingLeaves.length === 0 ? (
-              <div className="mgr-attendance-empty">
-                <Inbox size={32} strokeWidth={1.25} />
-                <h4>All caught up</h4>
-                <p>No leave requests waiting for your approval.</p>
-              </div>
-            ) : (
-              <div className="mgr-attendance-approval-list">
-                {pendingLeaves.map((r) => (
-                  <div key={r.id} data-nav-id={r.id} className="attendance-approval-item">
-                    <div className="attendance-approval-item__main">
-                      <span className="attendance-approval-item__name">Leave · {r.employee_name}</span>
-                      <span className="attendance-approval-item__meta">
-                        {formatLeaveType(r.leave_type, r.leave_custom_type)} · {r.start_date} to {r.end_date} · {r.days_count} days
-                      </span>
-                      {r.reason && <span className="attendance-approval-item__reason">&ldquo;{r.reason}&rdquo;</span>}
-                    </div>
-                    <ApprovalActions disabled={submitting} onApprove={() => reviewLeave(r.id, true)} onReject={() => reviewLeave(r.id, false)} />
-                  </div>
-                ))}
-              </div>
-            )}
+            <p className="mgr-attendance-card__subtitle">Leave requests go to HR in this organization. Send your own request from My day.</p>
           </section>
         </KeepPane>
 
@@ -1572,7 +1477,7 @@ export default function AttendanceLeavePanel({
               </>
             )}
             {renderQuickStats()}
-            {renderLeaveForm('Your leave goes to admin for approval.')}
+            {renderLeaveForm('Your leave goes only to HR in this organization.')}
           </>
         </KeepPane>
 
@@ -1761,7 +1666,7 @@ export default function AttendanceLeavePanel({
 
       <KeepPane show={employeeTab === 'leave'}>
         <>
-          {renderLeaveForm('Your manager will be notified and can approve the request.')}
+          {renderLeaveForm('Your leave goes only to HR in this organization.')}
           {myLeaves.length > 0 && (
             <section className="emp-attendance-card">
               <h3>

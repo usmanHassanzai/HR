@@ -17,43 +17,26 @@ export interface LeaveRequestEmailPayload {
   requester_role: string;
   manager_email?: string | null;
   manager_name?: string | null;
+  hr_recipients?: AdminRecipient[];
   admin_recipients?: AdminRecipient[];
 }
 
 export async function emailLeaveRequestNotifications(payload: LeaveRequestEmailPayload) {
   const typeLabel = formatLeaveType(payload.leave_type, payload.leave_custom_type);
   const reasonLine = payload.reason ? `\nReason: ${payload.reason}` : '';
+  const recipients = payload.hr_recipients || [];
+  const seen = new Set<string>();
 
-  if (payload.requester_role === 'manager') {
-    const admins = payload.admin_recipients || [];
-    await Promise.all(
-      admins.map((admin) =>
-        sendKpiEmail(
-          admin.email,
-          `Leave request from manager ${payload.employee_name}`,
-          `Hi ${admin.name},\n\n${payload.employee_name} (Manager) has requested ${typeLabel}.\n\nDates: ${payload.start_date} to ${payload.end_date}\nDays: ${payload.days_count}${reasonLine}\n\nPlease review and approve in the Scorr admin dashboard under Attendance & Leave.`
-        )
-      )
-    );
-    return;
-  }
-
-  if (payload.manager_email) {
-    await sendKpiEmail(
-      payload.manager_email,
-      `Leave request from ${payload.employee_name}`,
-      `Hi ${payload.manager_name || 'Manager'},\n\n${payload.employee_name} has requested ${typeLabel}.\n\nDates: ${payload.start_date} to ${payload.end_date}\nDays: ${payload.days_count}${reasonLine}\n\nPlease review and approve in your Scorr manager dashboard under Attendance & Leave.`
-    );
-  }
-
-  const admins = payload.admin_recipients || [];
   await Promise.all(
-    admins.map((admin) =>
-      sendKpiEmail(
-        admin.email,
+    recipients.map((hr) => {
+      const email = hr.email?.trim().toLowerCase();
+      if (!email || seen.has(email)) return Promise.resolve();
+      seen.add(email);
+      return sendKpiEmail(
+        hr.email,
         `Leave request from ${payload.employee_name}`,
-        `Hi ${admin.name},\n\n${payload.employee_name} (Employee) has requested ${typeLabel}.\n\nDates: ${payload.start_date} to ${payload.end_date}\nDays: ${payload.days_count}${reasonLine}\n\nThe employee's manager can approve this in their dashboard. You can also view it under Leave Approvals in the admin dashboard.`
-      )
-    )
+        `Hi ${hr.name || 'HR'},\n\n${payload.employee_name} has requested ${typeLabel}.\n\nDates: ${payload.start_date} to ${payload.end_date}\nDays: ${payload.days_count}${reasonLine}\n\nThis request is only for HR in your organization. Review it in Scorr under Attendance, then Leave.`
+      );
+    })
   );
 }
