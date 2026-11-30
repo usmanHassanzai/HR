@@ -99,6 +99,19 @@ export const ATTENDANCE_STATUS_LABEL: Record<AttendanceStatus, string> = {
   half_day: 'Half Day',
 };
 
+/** Approved leave is stored as an attendance row so the selected dates are not absences. */
+export function isApprovedLeaveRecord(status?: string | null, notes?: string | null): boolean {
+  if (status === 'on_leave') return true;
+  return typeof notes === 'string' && notes.startsWith('Approved leave');
+}
+
+export function attendanceDisplayLabel(status?: string | null, notes?: string | null): string {
+  if (isApprovedLeaveRecord(status, notes)) return 'On leave';
+  if (status === 'holiday') return 'Holiday';
+  if (!status) return '—';
+  return ATTENDANCE_STATUS_LABEL[status as AttendanceStatus] || status;
+}
+
 export const LEAVE_TYPE_LABEL: Record<LeaveType, string> = {
   annual: 'Annual Leave',
   sick: 'Sick Leave',
@@ -125,7 +138,9 @@ export function approvalBadgeClass(status: ApprovalStatus): string {
   return 'badge-at-risk';
 }
 
-export function attendanceStatusBadgeClass(status: AttendanceStatus | string): string {
+export function attendanceStatusBadgeClass(status: AttendanceStatus | string, notes?: string | null): string {
+  if (isApprovedLeaveRecord(status, notes)) return 'badge-leave';
+  if (status === 'holiday') return 'badge-holiday';
   if (status === 'absent') return 'badge-off-track';
   if (status === 'present') return 'badge-on-track';
   return 'badge-at-risk';

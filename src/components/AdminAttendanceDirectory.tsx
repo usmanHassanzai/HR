@@ -15,6 +15,7 @@ import { Department } from '../utils/departmentHelpers';
 import { TeamAttendanceHistoryRow, formatWorkDuration } from '../utils/shiftHelpers';
 import { downloadAttendanceCsv, downloadTeamAttendanceCsv } from '../utils/exportAttendance';
 import { AttendanceBrowseView, attendanceYearOptions, historyMonthParam } from '../utils/attendancePeriod';
+import { attendanceBrowseRange, decoratePersonHolidayRows, type CompanyHoliday } from '../utils/companyHolidays';
 import { reconcileEndedShiftAttendance } from '../utils/reconcileAttendance';
 import AttendanceMonthWiseList from './AttendanceMonthWiseList';
 import AttendanceHistoryRecords from './AttendanceHistoryRecords';
@@ -23,6 +24,7 @@ import '../styles/admin-attendance.css';
 interface AdminAttendanceDirectoryProps {
   departments: Department[];
   initialUserId?: string;
+  holidays?: CompanyHoliday[];
 }
 
 interface EmployeeGroup {
@@ -105,7 +107,11 @@ function resolveInitialNav(
   };
 }
 
-export default function AdminAttendanceDirectory({ departments, initialUserId }: AdminAttendanceDirectoryProps) {
+export default function AdminAttendanceDirectory({
+  departments,
+  initialUserId,
+  holidays = [],
+}: AdminAttendanceDirectoryProps) {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
@@ -195,11 +201,16 @@ export default function AdminAttendanceDirectory({ departments, initialUserId }:
 
     for (const [key, { dept, employees: emps }] of deptMap) {
       const sorted = [...emps].sort((a, b) => a.full_name.localeCompare(b.full_name));
+      const range = attendanceBrowseRange(year, month, browsePeriod);
       const groups: EmployeeGroup[] = sorted.map((user) => ({
         user,
-        rows: rows
-          .filter((r) => r.user_id === user.id)
-          .sort((a, b) => b.attendance_date.localeCompare(a.attendance_date)),
+        rows: decoratePersonHolidayRows(
+          rows.filter((r) => r.user_id === user.id),
+          user,
+          holidays,
+          range.start,
+          range.end,
+        ),
       }));
 
       sections.push({
@@ -216,7 +227,7 @@ export default function AdminAttendanceDirectory({ departments, initialUserId }:
       if (ra !== rb) return ra - rb;
       return a.deptName.localeCompare(b.deptName);
     });
-  }, [employees, departments, rows]);
+  }, [employees, departments, rows, holidays, year, month, browsePeriod]);
 
   const selectedSection = useMemo(
     () => departmentSections.find((s) => s.deptId === selectedDeptId) || null,

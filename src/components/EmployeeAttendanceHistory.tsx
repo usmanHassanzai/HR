@@ -20,6 +20,7 @@ import {
   canViewYearlyAttendance,
   historyMonthParam,
 } from '../utils/attendancePeriod';
+import { attendanceBrowseRange, decoratePersonHolidayRows, type CompanyHoliday } from '../utils/companyHolidays';
 import AttendanceMonthWiseList from './AttendanceMonthWiseList';
 import AttendanceHistoryRecords from './AttendanceHistoryRecords';
 import '../styles/manager-attendance.css';
@@ -27,6 +28,7 @@ import '../styles/manager-attendance.css';
 interface EmployeeAttendanceHistoryProps {
   profile: Profile;
   refreshKey?: number;
+  holidays?: CompanyHoliday[];
 }
 
 type BrowsePeriod = AttendanceBrowseView;
@@ -91,6 +93,7 @@ function periodBounds(year: number, month: number | null): { start: string; end:
 export default function EmployeeAttendanceHistory({
   profile,
   refreshKey = 0,
+  holidays = [],
 }: EmployeeAttendanceHistoryProps) {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
@@ -144,9 +147,10 @@ export default function EmployeeAttendanceHistory({
   const load = useCallback(async () => {
     setLoading(true);
     const mapped = await loadHistoryRows(browsePeriod);
-    setRows(mapped.sort((a, b) => String(b.attendance_date).localeCompare(String(a.attendance_date))));
+    const range = attendanceBrowseRange(year, month, browsePeriod);
+    setRows(decoratePersonHolidayRows(mapped, profile, holidays, range.start, range.end));
     setLoading(false);
-  }, [browsePeriod, loadHistoryRows, refreshKey]);
+  }, [browsePeriod, loadHistoryRows, refreshKey, year, month, profile, holidays]);
 
   useEffect(() => {
     if (browsePeriod === 'year' && !canYear) setBrowsePeriod('month');

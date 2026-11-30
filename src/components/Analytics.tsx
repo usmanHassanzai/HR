@@ -25,7 +25,7 @@ import {
 } from '../utils/monthWeightageBalance';
 import {
   AttendanceRecord,
-  ATTENDANCE_STATUS_LABEL,
+  attendanceDisplayLabel,
   attendanceStatusBadgeClass,
 } from '../utils/attendanceHelpers';
 import { DailyWorkReport, formatReportDate } from '../utils/dailyWorkReportHelpers';
@@ -326,7 +326,9 @@ export default function Analytics({
     const present = attendance.filter((a) => a.status === 'present').length;
     const late = attendance.filter((a) => a.status === 'late').length;
     const halfDay = attendance.filter((a) => a.status === 'half_day').length;
-    const absent = attendance.filter((a) => a.status === 'absent').length;
+    const absent = attendance.filter(
+      (a) => a.status === 'absent' && !(a.notes || '').startsWith('Approved leave'),
+    ).length;
 
     const totalMinutes = attendance.reduce((sum, a) => sum + (Number(a.work_minutes) || 0), 0);
     const activeDays = present + late + halfDay;
@@ -848,8 +850,8 @@ export default function Analytics({
                               <strong>{formatReportDate(rec.attendance_date)}</strong>
                             </td>
                             <td>
-                              <span className={`badge ${attendanceStatusBadgeClass(rec.status)}`}>
-                                {ATTENDANCE_STATUS_LABEL[rec.status] || rec.status}
+                              <span className={`badge ${attendanceStatusBadgeClass(rec.status, rec.notes)}`}>
+                                {attendanceDisplayLabel(rec.status, rec.notes)}
                               </span>
                             </td>
                             <td>{formatTimeOnly(rec.clock_in_at)}</td>

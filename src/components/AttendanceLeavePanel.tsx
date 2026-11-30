@@ -11,6 +11,8 @@ import {
   AttendanceStatus,
   LeaveType,
   ATTENDANCE_STATUS_LABEL,
+  attendanceDisplayLabel,
+  isApprovedLeaveRecord,
   formatLeaveType,
   APPROVAL_LABEL,
   approvalBadgeClass,
@@ -48,8 +50,11 @@ import { parseAppHash, writeAppHash } from '../utils/appHashRoute';
 import {
   Loader2, CheckCircle, XCircle, Palmtree, LogOut,
   UserCheck, Users, Inbox, History, ClipboardList, CalendarClock,
-  CalendarCheck, Building2, AlertCircle, CheckCircle2,
+  CalendarCheck, Building2, AlertCircle, CheckCircle2, PartyPopper,
 } from 'lucide-react';
+import CompanyHolidaysPanel from './CompanyHolidaysPanel';
+import HolidayTodayNotice from './HolidayTodayNotice';
+import { holidayDateKey, localDateYmd, type CompanyHoliday } from '../utils/companyHolidays';
 import '../styles/attendance.css';
 import '../styles/admin-attendance.css';
 import '../styles/manager-attendance.css';
@@ -73,14 +78,14 @@ interface AttendanceLeavePanelProps {
 
 type EmployeeTab = 'today' | 'leave' | 'history';
 type ManagerTab = 'approvals' | 'today' | 'team' | 'history';
-type AdminTab = 'leave' | 'remote' | 'shifts' | 'history' | 'today';
+type AdminTab = 'leave' | 'remote' | 'shifts' | 'history' | 'today' | 'holidays';
 
 const ATT_EMP_TAB_KEY = 'scorr-att-emp-active-tab';
 const ATT_MGR_TAB_KEY = 'scorr-att-mgr-active-tab';
 const ATT_ADMIN_TAB_KEY = 'scorr-att-admin-active-tab';
 const EMPLOYEE_ATT_TABS: EmployeeTab[] = ['today', 'leave', 'history'];
 const MANAGER_ATT_TABS: ManagerTab[] = ['approvals', 'today', 'team', 'history'];
-const ADMIN_ATT_TABS: AdminTab[] = ['leave', 'remote', 'shifts', 'history', 'today'];
+const ADMIN_ATT_TABS: AdminTab[] = ['leave', 'remote', 'shifts', 'holidays', 'history', 'today'];
 
 function hashAttendanceSub<T extends string>(allowed: readonly T[]): T | null {
   const sub = parseAppHash()?.sub;
@@ -158,6 +163,31 @@ export default function AttendanceLeavePanel({
     initialAdminTab || initialAdminAttTab(mode === 'hr' ? 'today' : 'leave'),
   );
   const [employeeTab, setEmployeeTab] = useState<EmployeeTab>(() => initialEmployeeAttTab());
+  const [holidays, setHolidays] = useState<CompanyHoliday[]>([]);
+
+  const loadHolidays = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('company_holidays')
+      .select('id, holiday_date, name, office_closed, note')
+      .order('holiday_date', { ascending: true });
+    if (error) {
+      setHolidays([]);
+      return;
+    }
+    setHolidays((data || []) as CompanyHoliday[]);
+  }, []);
+
+  useEffect(() => {
+    void loadHolidays();
+  }, [loadHolidays]);
+
+  const todayKey = localDateYmd();
+  const todayHoliday = holidays.find(
+    (holiday) => holiday.office_closed && holidayDateKey(holiday.holiday_date) === todayKey,
+  ) || null;
+  const upcomingHolidays = holidays
+    .filter((holiday) => holiday.office_closed && holidayDateKey(holiday.holiday_date) > todayKey)
+    .slice(0, 3);
 
   useHistorySyncedTab(managerTab, setManagerTab, {
     key: 'scorr-att-mgr-tab',
@@ -855,7 +885,7 @@ export default function AttendanceLeavePanel({
       </p>
       {todayRecord ? (
         <p style={{ marginBottom: 0 }}>
-          Today: <strong>{ATTENDANCE_STATUS_LABEL[todayRecord.status]}</strong>
+          Today: <strong>{attendanceDisplayLabel(todayRecord.status, todayRecord.notes)}</strong>
           {todayRecord.notes ? ` · ${todayRecord.notes}` : ''}
         </p>
       ) : (
@@ -875,7 +905,7 @@ export default function AttendanceLeavePanel({
       </p>
       {todayRecord ? (
         <p style={{ marginBottom: '0.75rem' }}>
-          Today: <strong>{ATTENDANCE_STATUS_LABEL[todayRecord.status]}</strong>
+          Today: <strong>{attendanceDisplayLabel(todayRecord.status, todayRecord.notes)}</strong>
           {todayRecord.attendance_source === 'geo' || todayRecord.attendance_source === 'auto_gps'
             ? ' · Auto GPS'
             : todayRecord.attendance_source === 'auto_wifi'
@@ -910,13 +940,26 @@ export default function AttendanceLeavePanel({
     </section>
   );
 
+  const renderLeaveTodayNotice = () =>
+    isApprovedLeaveRecord(todayRecord?.status, todayRecord?.notes) ? (
+      <section className="holiday-notice" aria-label="Approved leave">
+        <h3>
+          <Palmtree size={18} /> On leave
+        </h3>
+        <p>
+          {todayRecord?.notes || 'Approved leave'}. Each selected day is leave, and the day after the last date is a
+          normal workday.
+        </p>
+      </section>
+    ) : null;
+
   const reviewLeave = async (id: string, approve: boolean) => {
     setSubmitting(true);
     const { error } = await supabase.rpc('review_leave_request', { p_request_id: id, p_approve: approve });
     setSubmitting(false);
     if (error) setMsg(error.message);
     else {
-      setMsg(approve ? 'Leave approved.' : 'Leave rejected.');
+      setMsg(approve ? 'Leave approved. Each selected day is marked as leave.' : 'Leave rejected.');
       load();
     }
   };
@@ -1147,10 +1190,21 @@ export default function AttendanceLeavePanel({
             <CalendarClock size={16} />
             <span>Shifts</span>
           </button>
+          <button
+            type="button"
+            className={`tab-btn ${adminTab === 'holidays' ? 'tab-btn--active' : ''}`}
+            onClick={() => setAdminTab('holidays')}
+            aria-label="Office holidays"
+          >
+            <PartyPopper size={16} />
+            <span>Holidays</span>
+          </button>
         </div>
 
         {adminTab === 'today' && (
           <>
+            <HolidayTodayNotice today={todayHoliday} upcoming={upcomingHolidays} />
+            {renderLeaveTodayNotice()}
             <MyShiftCard />
             {isRemoteWorker ? (
               renderRemoteSelfCard()
@@ -1217,7 +1271,11 @@ export default function AttendanceLeavePanel({
         )}
 
         {adminTab === 'history' && (
-          <AdminAttendanceDirectory departments={departments} initialUserId={initialUserId} />
+          <AdminAttendanceDirectory departments={departments} initialUserId={initialUserId} holidays={holidays} />
+        )}
+
+        {adminTab === 'holidays' && (
+          <CompanyHolidaysPanel profile={profile} holidays={holidays} onChanged={() => void loadHolidays()} />
         )}
 
         {adminTab === 'shifts' && (
@@ -1315,6 +1373,15 @@ export default function AttendanceLeavePanel({
           </button>
           <button
             type="button"
+            className={`tab-btn ${adminTab === 'holidays' ? 'tab-btn--active' : ''}`}
+            onClick={() => setAdminTab('holidays')}
+            aria-label="Office holidays"
+          >
+            <PartyPopper size={16} />
+            <span>Holidays</span>
+          </button>
+          <button
+            type="button"
             className={`tab-btn ${adminTab === 'history' ? 'tab-btn--active' : ''}`}
             onClick={() => setAdminTab('history')}
             aria-label="Attendance history"
@@ -1362,7 +1429,13 @@ export default function AttendanceLeavePanel({
           </section>
         )}
 
-        {adminTab === 'history' && <AdminAttendanceDirectory departments={departments} initialUserId={initialUserId} />}
+        {adminTab === 'holidays' && (
+          <CompanyHolidaysPanel profile={profile} holidays={holidays} onChanged={() => void loadHolidays()} />
+        )}
+
+        {adminTab === 'history' && (
+          <AdminAttendanceDirectory departments={departments} initialUserId={initialUserId} holidays={holidays} />
+        )}
       </div>
     );
   }
@@ -1485,6 +1558,8 @@ export default function AttendanceLeavePanel({
 
         {managerTab === 'today' && (
           <>
+            <HolidayTodayNotice today={todayHoliday} upcoming={upcomingHolidays} />
+            {renderLeaveTodayNotice()}
             <MyShiftCard />
             {isRemoteWorker ? (
               renderRemoteSelfCard()
@@ -1549,7 +1624,12 @@ export default function AttendanceLeavePanel({
         )}
 
         {managerTab === 'history' && (
-          <ManagerTeamAttendanceDirectory profile={profile} teamMembers={teamMembers} refreshKey={historyRefreshKey} />
+          <ManagerTeamAttendanceDirectory
+            profile={profile}
+            teamMembers={teamMembers}
+            refreshKey={historyRefreshKey}
+            holidays={holidays}
+          />
         )}
       </div>
     );
@@ -1577,7 +1657,11 @@ export default function AttendanceLeavePanel({
             <UserCheck size={16} />
             <span className="emp-attendance-stat__label">Today</span>
             <strong>
-              {isRemoteWorker
+              {todayHoliday && !checkedInToday
+                ? 'Holiday'
+                : isApprovedLeaveRecord(todayRecord?.status, todayRecord?.notes)
+                ? 'On leave'
+                : isRemoteWorker
                 ? (todayRecord ? ATTENDANCE_STATUS_LABEL[todayRecord.status] : 'Waiting on manager')
                 : isHybridWorker
                   ? (todayRecord ? ATTENDANCE_STATUS_LABEL[todayRecord.status] : 'Office or WFH')
@@ -1651,6 +1735,8 @@ export default function AttendanceLeavePanel({
 
       {employeeTab === 'today' && (
         <>
+          <HolidayTodayNotice today={todayHoliday} upcoming={upcomingHolidays} />
+          {renderLeaveTodayNotice()}
           <MyShiftCard />
           {isRemoteWorker ? (
             renderRemoteSelfCard()
@@ -1706,7 +1792,7 @@ export default function AttendanceLeavePanel({
       )}
 
       {employeeTab === 'history' && (
-        <EmployeeAttendanceHistory profile={profile} refreshKey={historyRefreshKey} />
+        <EmployeeAttendanceHistory profile={profile} refreshKey={historyRefreshKey} holidays={holidays} />
       )}
     </div>
   );

@@ -223,6 +223,9 @@ const MIGRATIONS = [
   'fix_own_points_no_second_weight_2026-11-06.sql',
   'fix_company_signup_database_error_2026-11-30.sql',
   'auto_start_3day_trial_2026-11-30.sql',
+  'company_holidays_and_shift_absence_2026-11-30.sql',
+  'mark_approved_leave_on_selected_dates_2026-11-30.sql',
+  'payoneer_subscription_token_2026-11-30.sql',
 ];
 
 async function runMigration(filename) {

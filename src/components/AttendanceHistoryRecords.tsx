@@ -7,7 +7,7 @@ import {
   APPROVAL_LABEL,
   approvalBadgeClass,
   ApprovalStatus,
-  ATTENDANCE_STATUS_LABEL,
+  attendanceDisplayLabel,
   attendanceStatusBadgeClass,
 } from '../utils/attendanceHelpers';
 import '../styles/attendance.css';
@@ -23,6 +23,7 @@ type AttendanceRecord = Pick<
   | 'attendance_source'
   | 'status'
   | 'approval_status'
+  | 'notes'
 > & {
   employee_name?: string;
   department_name?: string | null;
@@ -41,9 +42,8 @@ function sourceLabel(source: string | null | undefined): string {
   return source || 'Manual';
 }
 
-function attendanceLabel(status: string | null | undefined): string {
-  if (!status) return '—';
-  return ATTENDANCE_STATUS_LABEL[status as keyof typeof ATTENDANCE_STATUS_LABEL] || status;
+function attendanceLabel(status: string | null | undefined, notes?: string | null): string {
+  return attendanceDisplayLabel(status, notes);
 }
 
 export default function AttendanceHistoryRecords({
@@ -125,16 +125,20 @@ export default function AttendanceHistoryRecords({
                   {variant === 'detailed' && <td>{sourceLabel(r.attendance_source)}</td>}
                   {variant === 'detailed' && (
                     <td>
-                      <span className={`badge ${attendanceStatusBadgeClass(r.status)}`}>
-                        {attendanceLabel(r.status)}
+                      <span className={`badge ${attendanceStatusBadgeClass(r.status, r.notes)}`}>
+                        {attendanceLabel(r.status, r.notes)}
                       </span>
                     </td>
                   )}
                   {variant === 'detailed' && (
                     <td>
-                      <span className={`badge ${approvalBadgeClass(r.approval_status as ApprovalStatus)}`}>
-                        {APPROVAL_LABEL[r.approval_status as ApprovalStatus]}
-                      </span>
+                      {r.status === 'holiday' ? (
+                        <span className="badge badge-holiday">Day off</span>
+                      ) : (
+                        <span className={`badge ${approvalBadgeClass(r.approval_status as ApprovalStatus)}`}>
+                          {APPROVAL_LABEL[r.approval_status as ApprovalStatus]}
+                        </span>
+                      )}
                     </td>
                   )}
                 </tr>
@@ -162,12 +166,16 @@ export default function AttendanceHistoryRecords({
                 </div>
                 {variant === 'detailed' ? (
                   <div className="attendance-record-card__badges">
-                    <span className={`badge ${attendanceStatusBadgeClass(r.status)}`}>
-                      {attendanceLabel(r.status)}
+                    <span className={`badge ${attendanceStatusBadgeClass(r.status, r.notes)}`}>
+                      {attendanceLabel(r.status, r.notes)}
                     </span>
-                    <span className={`badge ${approvalBadgeClass(r.approval_status as ApprovalStatus)}`}>
-                      {APPROVAL_LABEL[r.approval_status as ApprovalStatus]}
-                    </span>
+                    {r.status === 'holiday' ? (
+                      <span className="badge badge-holiday">Day off</span>
+                    ) : (
+                      <span className={`badge ${approvalBadgeClass(r.approval_status as ApprovalStatus)}`}>
+                        {APPROVAL_LABEL[r.approval_status as ApprovalStatus]}
+                      </span>
+                    )}
                   </div>
                 ) : null}
               </header>

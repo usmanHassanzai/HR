@@ -26,6 +26,8 @@ export interface CompanyRegistrationForm {
   confirmPassword: string;
   /** IANA timezone — required at registration (R76 / Section O). */
   timezone: string;
+  /** Paid plan the company expects after the 3-day trial. */
+  planId: '' | Exclude<SubscriptionPlan, 'trial'>;
 }
 
 export interface PlatformCompanyRow {
@@ -93,6 +95,18 @@ export function formatPlanMoney(amount: number): string {
   return Number.isInteger(amount) ? `$${amount}` : `$${amount.toFixed(2)}`;
 }
 
+/** Payoneer receiving account shown at registration. Customers pay this account. */
+export const PAYONEER_ACCOUNT = {
+  method: 'Payoneer',
+  accountType: 'Personal',
+  country: 'Pakistan',
+  currency: 'PKR',
+  bankName: 'Soneri Bank Limited',
+  bankCode: '2706',
+  accountHolder: 'Samiya Rasheed Kayani',
+  iban: 'PK51SONE0006220010392706',
+} as const;
+
 export const SUBSCRIPTION_PLANS: { id: SubscriptionPlan; label: string; description: string }[] = [
   { id: 'trial', label: 'Free Trial (3 days)', description: 'Full platform access for 3 days — no credit card' },
   ...PRICING_PLANS.map((plan) => ({
@@ -107,9 +121,10 @@ export const INDUSTRY_OPTIONS = [
   'Education', 'Hospitality', 'Logistics', 'Consulting', 'Other',
 ];
 
-export const EMPLOYEE_COUNT_OPTIONS = [
-  '1–10', '11–25', '26–50', '51–100', '101–250', '250+',
-];
+/** Employee sizes at registration. Each option is one paid plan. */
+export const EMPLOYEE_COUNT_OPTIONS = PRICING_PLANS.map(
+  (plan) => `Up to ${plan.employeeLimit}`,
+);
 
 export function isPlatformOwner(profile: { email?: string; is_platform_owner?: boolean } | null): boolean {
   if (!profile) return false;
@@ -140,6 +155,7 @@ export function buildRegistrationEmailBody(form: CompanyRegistrationForm): strin
     `Phone: ${form.phone || '—'}`,
     `Industry: ${form.industry || '—'}`,
     `Team size: ${form.employeeCount || '—'}`,
+    `Plan after trial: ${PRICING_PLANS.find((plan) => plan.id === form.planId)?.name || '—'}`,
     '',
     'Status: Pending approval by info@walfia.ai',
     'Approve or reject: https://scorr.walfia.ai/platform',

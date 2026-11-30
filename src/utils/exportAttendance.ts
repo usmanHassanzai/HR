@@ -1,4 +1,4 @@
-import { AttendanceRecord, ATTENDANCE_STATUS_LABEL, APPROVAL_LABEL } from './attendanceHelpers';
+import { AttendanceRecord, attendanceDisplayLabel, APPROVAL_LABEL } from './attendanceHelpers';
 import { resolveEffectiveClockOut, TeamAttendanceHistoryRow } from './shiftHelpers';
 import { formatClockTime } from './geoAttendance';
 import { suggestBrowserTimeZone } from './ianaTimezones';
@@ -40,7 +40,7 @@ export function downloadAttendanceCsv(
     return [
       escapeCsv(employeeName),
       r.attendance_date,
-      ATTENDANCE_STATUS_LABEL[r.status],
+      attendanceDisplayLabel(r.status, r.notes),
       ...zoneCells,
       r.attendance_source || 'manual',
       APPROVAL_LABEL[r.approval_status],
@@ -86,7 +86,7 @@ export function downloadTeamAttendanceCsv(
       r.employee_role,
       escapeCsv(r.department_name || ''),
       r.attendance_date,
-      ATTENDANCE_STATUS_LABEL[r.status as keyof typeof ATTENDANCE_STATUS_LABEL] || r.status,
+      attendanceDisplayLabel(r.status, r.notes),
       ...zoneCells,
       String(r.work_minutes ?? ''),
       r.attendance_source || 'manual',

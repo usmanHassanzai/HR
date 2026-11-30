@@ -23,6 +23,7 @@ import {
   canViewYearlyAttendance,
   historyMonthParam,
 } from '../utils/attendancePeriod';
+import { attendanceBrowseRange, decoratePersonHolidayRows, type CompanyHoliday } from '../utils/companyHolidays';
 import AttendanceMonthWiseList from './AttendanceMonthWiseList';
 import AttendanceHistoryRecords from './AttendanceHistoryRecords';
 import '../styles/manager-attendance.css';
@@ -31,6 +32,7 @@ interface ManagerTeamAttendanceDirectoryProps {
   profile: Profile;
   teamMembers: Profile[];
   refreshKey?: number;
+  holidays?: CompanyHoliday[];
 }
 
 interface EmployeeGroup {
@@ -90,6 +92,7 @@ export default function ManagerTeamAttendanceDirectory({
   profile,
   teamMembers,
   refreshKey = 0,
+  holidays = [],
 }: ManagerTeamAttendanceDirectoryProps) {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
@@ -150,19 +153,20 @@ export default function ManagerTeamAttendanceDirectory({
       if (!byUser.has(r.user_id)) byUser.set(r.user_id, []);
       byUser.get(r.user_id)!.push(r);
     }
+    const range = attendanceBrowseRange(year, month, browsePeriod);
 
     const mine: EmployeeGroup = {
       user: profile,
-      rows: [...ownRows].sort((a, b) => b.attendance_date.localeCompare(a.attendance_date)),
+      rows: decoratePersonHolidayRows(ownRows, profile, holidays, range.start, range.end),
     };
 
     const team: EmployeeGroup[] = directReports.map((user) => ({
       user,
-      rows: (byUser.get(user.id) || []).sort((a, b) => b.attendance_date.localeCompare(a.attendance_date)),
+      rows: decoratePersonHolidayRows(byUser.get(user.id) || [], user, holidays, range.start, range.end),
     }));
 
     return [mine, ...team.sort((a, b) => a.user.full_name.localeCompare(b.user.full_name))];
-  }, [directReports, rows, ownRows, profile]);
+  }, [directReports, rows, ownRows, profile, holidays, year, month, browsePeriod]);
 
   const totalRecords = rows.length;
   const totalPresent = rows.filter((r) => r.clock_in_at).length;

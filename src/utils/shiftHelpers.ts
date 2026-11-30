@@ -278,6 +278,8 @@ export function describeAttendanceHistory(row: {
   clock_out_at?: string | null;
   work_minutes?: number | null;
   attendance_date?: string | null;
+  status?: string | null;
+  notes?: string | null;
 }): {
   shift: string;
   clockIn: string;
@@ -288,6 +290,34 @@ export function describeAttendanceHistory(row: {
   durationEmpty: boolean;
   stillPresent: boolean;
 } {
+  if (row.status === 'on_leave' || (row.notes || '').startsWith('Approved leave')) {
+    const name = row.notes?.replace(/^Approved leave:\s*/i, '').trim();
+    return {
+      shift: name ? `Leave · ${name}` : 'Leave',
+      clockIn: 'On leave',
+      clockOut: 'Back after the last selected day',
+      duration: 'Leave',
+      shiftEmpty: false,
+      clockOutEmpty: false,
+      durationEmpty: false,
+      stillPresent: false,
+    };
+  }
+
+  if (row.status === 'holiday') {
+    const name = row.shift_name?.trim() || 'Holiday';
+    return {
+      shift: name,
+      clockIn: 'Office closed',
+      clockOut: 'Enjoy your day',
+      duration: 'Holiday',
+      shiftEmpty: false,
+      clockOutEmpty: false,
+      durationEmpty: false,
+      stillPresent: false,
+    };
+  }
+
   const shift = row.shift_name?.trim() || 'Unassigned';
   const effectiveOut = resolveEffectiveClockOut(row);
   // A missing clock-out means a visit is still open, including a check-in after an earlier visit.

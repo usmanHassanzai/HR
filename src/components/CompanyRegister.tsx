@@ -5,7 +5,9 @@ import {
 } from 'lucide-react';
 import {
   INDUSTRY_OPTIONS,
-  EMPLOYEE_COUNT_OPTIONS,
+  PAYONEER_ACCOUNT,
+  PRICING_PLANS,
+  formatPlanMoney,
   notifyPlatformOwnerOfRegistration,
   type CompanyRegistrationForm,
 } from '../utils/companyHelpers';
@@ -33,9 +35,18 @@ const INITIAL: CompanyRegistrationForm = {
   password: '',
   confirmPassword: '',
   timezone: suggestBrowserTimeZone() || '',
+  planId: '',
 };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PAYMENT_METHOD = 'payoneer';
+
+function createPayoneerSubscriptionToken(): string {
+  const bytes = new Uint8Array(18);
+  crypto.getRandomValues(bytes);
+  const body = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  return `payoneer_${body}`;
+}
 
 function phoneDigits(value: string): string {
   return value.replace(/\D/g, '');
@@ -57,6 +68,7 @@ export default function CompanyRegister({ onBack, onSession, embedded = false }:
   const [phase, setPhase] = useState<'form' | 'verify'>('form');
   const [otp, setOtp] = useState('');
   const [otpHint, setOtpHint] = useState('');
+  const [subscriptionToken, setSubscriptionToken] = useState('');
 
   const set = <K extends keyof CompanyRegistrationForm>(key: K, value: CompanyRegistrationForm[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -163,6 +175,12 @@ export default function CompanyRegister({ onBack, onSession, embedded = false }:
       setTouched((t) => ({ ...t, industry: true }));
       return;
     }
+    const plan = PRICING_PLANS.find((item) => item.id === form.planId);
+    if (!plan) return;
+
+    const token = subscriptionToken || createPayoneerSubscriptionToken();
+    setSubscriptionToken(token);
+    const employeeCount = `Up to ${plan.employeeLimit} employees`;
 
     setLoading(true);
     setError('');
@@ -178,15 +196,23 @@ export default function CompanyRegister({ onBack, onSession, embedded = false }:
             registration_type: 'company',
             phone: form.phone.trim(),
             industry: form.industry,
-            employee_count: form.employeeCount,
+            employee_count: employeeCount,
             subscription_plan: 'trial',
+            intended_plan: plan.id,
+            payment_method: PAYMENT_METHOD,
+            subscription_token: token,
+            notes: `${plan.name} order: up to ${plan.employeeLimit} employees, ${formatPlanMoney(plan.monthly)}/month, ${formatPlanMoney(plan.perEmployee)} per employee. Payoneer subscription ${token}.`,
             timezone: form.timezone.trim(),
           },
         },
       });
       if (signupError) throw signupError;
 
-      await notifyPlatformOwnerOfRegistration(form);
+      await notifyPlatformOwnerOfRegistration({
+        ...form,
+        employeeCount: `${employeeCount} · ${plan.name} · Payoneer ${token}`,
+        planId: plan.id,
+      });
 
       if (data.session) {
         await finishLogin(data.session);
@@ -251,6 +277,12 @@ export default function CompanyRegister({ onBack, onSession, embedded = false }:
             <p className="company-register__progress">Verify email</p>
             <h2 className="company-register__title">Enter your code</h2>
             <p className="company-register__intro">{otpHint}</p>
+            {subscriptionToken && (
+              <p className="company-register__token">
+                Payoneer subscription token
+                <strong>{subscriptionToken}</strong>
+              </p>
+            )}
           </div>
         </div>
         {error && (
@@ -299,7 +331,7 @@ export default function CompanyRegister({ onBack, onSession, embedded = false }:
           <p className="company-register__intro">
             {step === 1
               ? 'Takes about a minute. Your organization starts a 3-day free trial immediately. When it ends, pay to continue — Scorr opens again after the platform owner approves it.'
-              : 'Optional — you can skip this and add details later.'}
+              : 'Select the order for your number of employees. Payoneer is the payment method, and Scorr creates the subscription token for that order.'}
           </p>
         </div>
       </div>
@@ -440,13 +472,87 @@ export default function CompanyRegister({ onBack, onSession, embedded = false }:
                 <Hint error={show('industry')} />
               </label>
             )}
-            <label className="company-register__field">
-              <span>Number of employees <small>(optional)</small></span>
-              <select className="input-field" value={form.employeeCount} onChange={(e) => set('employeeCount', e.target.value)}>
-                <option value="">Select range</option>
-                {EMPLOYEE_COUNT_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
-              </select>
-            </label>
+            <div className="company-register__pricing">
+              <p className="company-register__pricing-lead">
+                Number of employees sets the order. Each price includes every core capability.
+              </p>
+              <div className="company-register__plans" role="radiogroup" aria-label="Employee order">
+                {PRICING_PLANS.map((plan) => {
+                  const selected = form.planId === plan.id;
+                  return (
+                    <button
+                      key={plan.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      className={`company-register__plan${selected ? ' is-selected' : ''}${plan.popular ? ' is-popular' : ''}`}
+                      onClick={() => {
+                        set('planId', plan.id);
+                        set('employeeCount', `Up to ${plan.employeeLimit} employees`);
+                      }}
+                    >
+                      {plan.popular && <em className="company-register__plan-badge">Most Popular</em>}
+                      <strong>{formatPlanMoney(plan.monthly)}<small>/month</small></strong>
+                      <span>Up to {plan.employeeLimit} employees</span>
+                      <span>{formatPlanMoney(plan.perEmployee)} per employee</span>
+                      <span className="company-register__plan-included">All core capabilities included</span>
+                      <span className="company-register__plan-name">{plan.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <table className="company-register__price-table">
+                <caption>Pricing summary</caption>
+                <thead>
+                  <tr>
+                    <th>Plan</th>
+                    <th>Employee limit</th>
+                    <th>Monthly price</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {PRICING_PLANS.map((plan) => (
+                    <tr key={plan.id} className={form.planId === plan.id ? 'is-selected' : undefined}>
+                      <td>{plan.name}</td>
+                      <td>{plan.employeeLimit}</td>
+                      <td>{formatPlanMoney(plan.monthly)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div className="company-register__pay">
+                <span>Payment method</span>
+                <strong>{PAYONEER_ACCOUNT.method}</strong>
+                <p>
+                  {form.planId
+                    ? 'Creating the account generates a Payoneer subscription token for this order. Pay this account when the trial ends.'
+                    : 'Select an employee order above. Payment is collected on this Payoneer account.'}
+                </p>
+                <dl className="company-register__account">
+                  <div>
+                    <dt>Account holder</dt>
+                    <dd>{PAYONEER_ACCOUNT.accountHolder}</dd>
+                  </div>
+                  <div>
+                    <dt>Bank</dt>
+                    <dd>{PAYONEER_ACCOUNT.bankName} ({PAYONEER_ACCOUNT.bankCode}) · {PAYONEER_ACCOUNT.currency}</dd>
+                  </div>
+                  <div>
+                    <dt>Account type</dt>
+                    <dd>{PAYONEER_ACCOUNT.accountType}</dd>
+                  </div>
+                  <div>
+                    <dt>Bank country</dt>
+                    <dd>{PAYONEER_ACCOUNT.country}</dd>
+                  </div>
+                  <div>
+                    <dt>IBAN</dt>
+                    <dd>{PAYONEER_ACCOUNT.iban}</dd>
+                  </div>
+                </dl>
+              </div>
+              {!form.planId && <em className="company-register__hint">Select the number of employees to continue.</em>}
+            </div>
           </div>
         )}
 
@@ -461,7 +567,7 @@ export default function CompanyRegister({ onBack, onSession, embedded = false }:
               Continue <ArrowRight size={14} />
             </button>
           ) : (
-            <button type="submit" className="btn btn-primary" disabled={loading}>
+            <button type="submit" className="btn btn-primary" disabled={loading || !form.planId}>
               {loading ? <><Loader2 size={16} className="animate-spin" /> Creating account…</> : <><CheckCircle2 size={16} /> Create account</>}
             </button>
           )}
