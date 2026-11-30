@@ -4,6 +4,7 @@ import { supabase, supabaseSignup } from '../lib/supabase';
 import { Profile, UserRole, displayRoleLabel, roleNeedsDepartment, roleNeedsJobTitle, roleNeedsReportsTo } from '../utils/kpiHelpers';
 import { Department } from '../utils/departmentHelpers';
 import { isDemoProfile } from '../utils/demoMode';
+import { formatShiftTimeRange, type WorkShift } from '../utils/shiftHelpers';
 import { organizationUserRoom } from '../utils/companyHelpers';
 import { resetAuthenticatorForUser } from '../utils/mfaHelpers';
 import { adminRevokeAllTrustedDevices } from '../utils/trustedDevice';
@@ -47,6 +48,7 @@ type AddUserDraft = {
   managerId: string;
   departmentId: string;
   jobTitle: string;
+  shiftId: string;
 };
 
 const EMPTY_DRAFT: AddUserDraft = {
@@ -57,7 +59,12 @@ const EMPTY_DRAFT: AddUserDraft = {
   managerId: '',
   departmentId: '',
   jobTitle: '',
+  shiftId: '',
 };
+
+function roleUsesShift(role: UserRole): boolean {
+  return role === 'employee' || role === 'manager' || role === 'hr';
+}
 
 function readDraft(): AddUserDraft {
   try {
@@ -204,6 +211,8 @@ export default function AdminUsersPage({
   const [managerId, setManagerId] = useState(() => readDraft().managerId);
   const [departmentId, setDepartmentId] = useState(() => readDraft().departmentId);
   const [jobTitle, setJobTitle] = useState(() => readDraft().jobTitle);
+  const [shiftId, setShiftId] = useState(() => readDraft().shiftId);
+  const [orgShifts, setOrgShifts] = useState<WorkShift[]>([]);
   const [sendLoginEmail, setSendLoginEmail] = useState(true);
   const [formLoading, setFormLoading] = useState(false);
   const [formMsg, setFormMsg] = useState({ type: '', text: '' });
@@ -236,8 +245,21 @@ export default function AdminUsersPage({
   };
 
   useEffect(() => {
-    writeDraft({ email, password, fullName, role, managerId, departmentId, jobTitle });
-  }, [email, password, fullName, role, managerId, departmentId, jobTitle]);
+    writeDraft({ email, password, fullName, role, managerId, departmentId, jobTitle, shiftId });
+  }, [email, password, fullName, role, managerId, departmentId, jobTitle, shiftId]);
+
+  useEffect(() => {
+    if (demo) return;
+    let cancelled = false;
+    void supabase.rpc('get_manager_shifts').then(({ data }) => {
+      if (cancelled) return;
+      const rows = ((data || []) as WorkShift[]).filter((shift) => shift.active !== false);
+      setOrgShifts(rows);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [demo, profile.company_id]);
 
   useEffect(() => {
     void loadMfaResetRequests();
@@ -397,6 +419,10 @@ export default function AdminUsersPage({
       setFormMsg({ type: 'error', text: 'HR must report to a company admin.' });
       return;
     }
+    if (roleUsesShift(role) && orgShifts.length > 0 && !shiftId) {
+      setFormMsg({ type: 'error', text: 'Select a shift for this person.' });
+      return;
+    }
     const room = await organizationUserRoom(profile.company_id, users.length);
     if (room) {
       setFormMsg({ type: 'error', text: room });
@@ -445,6 +471,25 @@ export default function AdminUsersPage({
 
         await supabaseSignup.auth.signOut();
 
+        let shiftNote = '';
+        if (roleUsesShift(role) && shiftId) {
+          const { data: assigned, error: shiftErr } = await supabase.rpc('admin_assign_shift', {
+            p_shift_id: shiftId,
+            p_user_ids: [signupData.user.id],
+          });
+          const shiftName = orgShifts.find((shift) => shift.id === shiftId)?.name || 'the selected shift';
+          if (shiftErr || !assigned) {
+            setFormMsg({
+              type: 'error',
+              text: `Account created, but ${shiftName} was not assigned${shiftErr ? `: ${shiftErr.message}` : '.'}`,
+            });
+            setFormLoading(false);
+            onRefresh();
+            return;
+          }
+          shiftNote = ` Shift: ${shiftName}.`;
+        }
+
         let emailNote = '';
         if (sendLoginEmail) {
           try {
@@ -462,7 +507,7 @@ export default function AdminUsersPage({
           }
         }
 
-        setFormMsg({ type: 'success', text: `${fullName} is registered.${emailNote}` });
+        setFormMsg({ type: 'success', text: `${fullName} is registered.${shiftNote}${emailNote}` });
         setEmail('');
         setPassword('');
         setFullName('');
@@ -1597,6 +1642,32 @@ export default function AdminUsersPage({
                         <option key={d.id} value={d.id}>{d.name}</option>
                       ))}
                     </select>
+                  </div>
+                )}
+                {roleUsesShift(role) && (
+                  <div className="form-group">
+                    <label htmlFor="add-shift">Shift</label>
+                    <select
+                      id="add-shift"
+                      className="form-input"
+                      value={shiftId}
+                      onChange={(e) => setShiftId(e.target.value)}
+                      required={orgShifts.length > 0}
+                    >
+                      <option value="">
+                        {orgShifts.length ? 'Select a shift' : 'No shifts in this organization yet'}
+                      </option>
+                      {orgShifts.map((shift) => (
+                        <option key={shift.id} value={shift.id}>
+                          {shift.name} · {formatShiftTimeRange(shift.start_time, shift.end_time, shift.crosses_midnight)}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="people-drawer__field-hint">
+                      {orgShifts.length
+                        ? 'Every shift in this organization. The person is placed on the one you select.'
+                        : 'Create a shift under Attendance first, then you can assign it here.'}
+                    </span>
                   </div>
                 )}
                 {roleNeedsReportsTo(role) && (
