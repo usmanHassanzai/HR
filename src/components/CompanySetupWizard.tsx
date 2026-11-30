@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Building2, CheckCircle2, Loader2, Plus, Trash2, Users, Clock, Target } from 'lucide-react';
 import { supabase, supabaseSignup } from '../lib/supabase';
 import { Profile } from '../utils/kpiHelpers';
-import { Company } from '../utils/companyHelpers';
+import { Company, companyUserLimit } from '../utils/companyHelpers';
 import { KPI_CATEGORIES } from '../utils/kpiCategories';
 import PasswordField from './PasswordField';
 import '../styles/company-register.css';
@@ -76,6 +76,22 @@ export default function CompanySetupWizard({ profile, company, onFinished }: Com
     setBusy(true);
     setError('');
     try {
+      const limit = await companyUserLimit(profile.company_id);
+      if (limit) {
+        const counted = await supabase
+          .from('users')
+          .select('id', { count: 'exact', head: true })
+          .eq('company_id', profile.company_id ?? '');
+        const current = counted.count ?? 1;
+        if (current + rows.length > limit) {
+          const room = Math.max(0, limit - current);
+          throw new Error(
+            room === 0
+              ? `This organization allows up to ${limit} users. The selected plan is full.`
+              : `This organization allows up to ${limit} users. You can add ${room} more.`,
+          );
+        }
+      }
       let n = 0;
       for (const p of rows) {
         const { error: signupError } = await supabaseSignup.auth.signUp({

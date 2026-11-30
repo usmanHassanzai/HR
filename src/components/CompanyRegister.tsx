@@ -7,7 +7,9 @@ import {
   INDUSTRY_OPTIONS,
   PAYONEER_ACCOUNT,
   PRICING_PLANS,
+  createSubscriptionToken,
   formatPlanMoney,
+  isSubscriptionToken,
   notifyPlatformOwnerOfRegistration,
   type CompanyRegistrationForm,
 } from '../utils/companyHelpers';
@@ -56,13 +58,6 @@ function loadRegisterDraft(): RegisterDraft | null {
   const draft = readSessionJson<RegisterDraft>(REGISTER_DRAFT_KEY);
   if (!draft?.form) return null;
   return draft;
-}
-
-function createPayoneerSubscriptionToken(): string {
-  const bytes = new Uint8Array(18);
-  crypto.getRandomValues(bytes);
-  const body = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-  return `payoneer_${body}`;
 }
 
 function phoneDigits(value: string): string {
@@ -220,7 +215,7 @@ export default function CompanyRegister({ onBack, onSession, embedded = false }:
     const plan = PRICING_PLANS.find((item) => item.id === form.planId);
     if (!plan) return;
 
-    const token = subscriptionToken || createPayoneerSubscriptionToken();
+    const token = isSubscriptionToken(subscriptionToken) ? subscriptionToken : createSubscriptionToken();
     setSubscriptionToken(token);
     const employeeCount = `Up to ${plan.employeeLimit} employees`;
 
@@ -243,7 +238,7 @@ export default function CompanyRegister({ onBack, onSession, embedded = false }:
             intended_plan: plan.id,
             payment_method: PAYMENT_METHOD,
             subscription_token: token,
-            notes: `${plan.name} order: up to ${plan.employeeLimit} employees, ${formatPlanMoney(plan.monthly)}/month, ${formatPlanMoney(plan.perEmployee)} per employee. Payoneer subscription ${token}.`,
+            notes: `${plan.name} order: up to ${plan.employeeLimit} employees, ${formatPlanMoney(plan.monthly)}/month. Subscription token ${token}.`,
             timezone: form.timezone.trim(),
           },
         },
@@ -252,9 +247,9 @@ export default function CompanyRegister({ onBack, onSession, embedded = false }:
 
       await notifyPlatformOwnerOfRegistration({
         ...form,
-        employeeCount: `${employeeCount} · ${plan.name} · Payoneer ${token}`,
+        employeeCount,
         planId: plan.id,
-      });
+      }, token);
 
       if (data.session) {
         await finishLogin(data.session);
@@ -321,8 +316,16 @@ export default function CompanyRegister({ onBack, onSession, embedded = false }:
             <p className="company-register__intro">{otpHint}</p>
             {subscriptionToken && (
               <p className="company-register__token">
-                Payoneer subscription token
+                Subscription token
+                {form.planId && (
+                  <span>
+                    {PRICING_PLANS.find((item) => item.id === form.planId)?.name}
+                    {' · '}
+                    {formatPlanMoney(PRICING_PLANS.find((item) => item.id === form.planId)?.monthly || 0)} per month
+                  </span>
+                )}
                 <strong>{subscriptionToken}</strong>
+                We also emailed this token and the amount. Use the token as the payment reference.
               </p>
             )}
           </div>
@@ -531,6 +534,7 @@ export default function CompanyRegister({ onBack, onSession, embedded = false }:
                       onClick={() => {
                         set('planId', plan.id);
                         set('employeeCount', `Up to ${plan.employeeLimit} employees`);
+                        setSubscriptionToken((current) => (isSubscriptionToken(current) ? current : createSubscriptionToken()));
                       }}
                     >
                       {plan.popular && <em className="company-register__plan-badge">Most Popular</em>}
@@ -567,9 +571,15 @@ export default function CompanyRegister({ onBack, onSession, embedded = false }:
                 <strong>{PAYONEER_ACCOUNT.method}</strong>
                 <p>
                   {form.planId
-                    ? 'Creating the account generates a Payoneer subscription token for this order. Pay this account when the trial ends.'
+                    ? 'This token and the subscription amount are emailed to you. Pay this account and put the token in the payment reference.'
                     : 'Select an employee order above. Payment is collected on this Payoneer account.'}
                 </p>
+                {form.planId && isSubscriptionToken(subscriptionToken) && (
+                  <p className="company-register__token">
+                    Subscription token · {formatPlanMoney(PRICING_PLANS.find((item) => item.id === form.planId)?.monthly || 0)} per month
+                    <strong>{subscriptionToken}</strong>
+                  </p>
+                )}
                 <dl className="company-register__account">
                   <div>
                     <dt>Account holder</dt>

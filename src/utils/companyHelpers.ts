@@ -97,6 +97,20 @@ export function formatPlanMoney(amount: number): string {
   return Number.isInteger(amount) ? `$${amount}` : `$${amount.toFixed(2)}`;
 }
 
+const SUBSCRIPTION_TOKEN_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+/** Short payment reference, for example SCORR-7K4M-2Q9P. */
+export function createSubscriptionToken(): string {
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  const chars = Array.from(bytes, (b) => SUBSCRIPTION_TOKEN_ALPHABET[b % SUBSCRIPTION_TOKEN_ALPHABET.length]);
+  return `SCORR-${chars.slice(0, 4).join('')}-${chars.slice(4).join('')}`;
+}
+
+export function isSubscriptionToken(value: string | null | undefined): boolean {
+  return /^SCORR-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}$/.test(String(value || '').trim());
+}
+
 /** Payoneer receiving account shown at registration. Customers pay this account. */
 export const PAYONEER_ACCOUNT = {
   method: 'Payoneer',
@@ -157,7 +171,7 @@ export function buildRegistrationEmailBody(form: CompanyRegistrationForm): strin
     `Email: ${form.email}`,
     `Phone: ${form.phone || '—'}`,
     `Industry: ${form.industry || '—'}`,
-    `Team size: ${form.employeeCount || '—'}`,
+    `Team size: ${teamSizeLabel(form)}`,
     `Plan after trial: ${PRICING_PLANS.find((plan) => plan.id === form.planId)?.name || '—'}`,
     '',
     'Status: Pending approval by info@walfia.ai or samiya@walfia.ai',
@@ -165,11 +179,72 @@ export function buildRegistrationEmailBody(form: CompanyRegistrationForm): strin
   ].filter(Boolean).join('\n');
 }
 
-/** Notify both Scorr owners of a new company registration. Best-effort. */
+/** "Up to 10 employees" from the plan the company selected. */
+export function employeeLimitForPlan(planId: CompanyRegistrationForm['planId'] | string | null | undefined): number | null {
+  const plan = PRICING_PLANS.find((item) => item.id === planId);
+  return plan ? plan.employeeLimit : null;
+}
+
+export function employeeLimitFromLabel(value: string | null | undefined): number | null {
+  const match = String(value || '').match(/up to\s+(\d+)/i);
+  if (!match) return null;
+  const n = Number(match[1]);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
+export async function companyUserLimit(companyId: string | null | undefined): Promise<number | null> {
+  if (!companyId) return null;
+  const { supabase } = await import('../lib/supabase');
+  const withLimit = await supabase
+    .from('companies')
+    .select('employee_limit, employee_count')
+    .eq('id', companyId)
+    .maybeSingle();
+  if (!withLimit.error && withLimit.data) {
+    const row = withLimit.data as { employee_limit?: number | null; employee_count?: string | null };
+    if (typeof row.employee_limit === 'number' && row.employee_limit > 0) return row.employee_limit;
+    return employeeLimitFromLabel(row.employee_count);
+  }
+  const basic = await supabase.from('companies').select('employee_count').eq('id', companyId).maybeSingle();
+  if (basic.error || !basic.data) return null;
+  return employeeLimitFromLabel((basic.data as { employee_count?: string | null }).employee_count);
+}
+
+/** Empty when another user can be added. Otherwise the message that the plan is full. */
+export async function organizationUserRoom(
+  companyId: string | null | undefined,
+  knownUsers?: number,
+): Promise<string | null> {
+  const limit = await companyUserLimit(companyId);
+  if (!limit || !companyId) return null;
+  let count = knownUsers;
+  if (count == null) {
+    const { supabase } = await import('../lib/supabase');
+    const counted = await supabase
+      .from('users')
+      .select('id', { count: 'exact', head: true })
+      .eq('company_id', companyId);
+    count = counted.count ?? 0;
+  }
+  if (count >= limit) {
+    return `This organization allows up to ${limit} users. The selected plan is full.`;
+  }
+  return null;
+}
+
+export function teamSizeLabel(form: Pick<CompanyRegistrationForm, 'planId' | 'employeeCount'>): string {
+  const limit = employeeLimitForPlan(form.planId) ?? employeeLimitFromLabel(form.employeeCount);
+  return limit ? `Up to ${limit} employees` : (form.employeeCount.trim() || '—');
+}
+
+/** Notify the new company and both Scorr owners. Best-effort. */
 export async function notifyPlatformOwnerOfRegistration(
   form: CompanyRegistrationForm,
+  subscriptionToken: string,
 ): Promise<void> {
   const { callEdgeFunction } = await import('./edgeFunctionClient');
+  const plan = PRICING_PLANS.find((item) => item.id === form.planId);
+  const limit = plan?.employeeLimit ?? employeeLimitFromLabel(form.employeeCount);
   try {
     await callEdgeFunction('company_registration_notify', {
       companyName: form.companyName.trim(),
@@ -177,7 +252,16 @@ export async function notifyPlatformOwnerOfRegistration(
       email: form.email.trim(),
       phone: form.phone.trim(),
       industry: form.industry,
-      employeeCount: form.employeeCount,
+      employeeCount: teamSizeLabel(form),
+      employeeLimit: limit,
+      planName: plan?.name || '',
+      amount: plan ? `${formatPlanMoney(plan.monthly)} per month` : '',
+      subscriptionToken,
+      paymentMethod: PAYONEER_ACCOUNT.method,
+      accountHolder: PAYONEER_ACCOUNT.accountHolder,
+      bankName: PAYONEER_ACCOUNT.bankName,
+      iban: PAYONEER_ACCOUNT.iban,
+      currency: PAYONEER_ACCOUNT.currency,
     });
   } catch (e) {
     console.warn('Platform owner registration email failed:', e);

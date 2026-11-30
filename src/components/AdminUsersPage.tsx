@@ -4,6 +4,7 @@ import { supabase, supabaseSignup } from '../lib/supabase';
 import { Profile, UserRole, displayRoleLabel, roleNeedsDepartment, roleNeedsJobTitle, roleNeedsReportsTo } from '../utils/kpiHelpers';
 import { Department } from '../utils/departmentHelpers';
 import { isDemoProfile } from '../utils/demoMode';
+import { organizationUserRoom } from '../utils/companyHelpers';
 import { resetAuthenticatorForUser } from '../utils/mfaHelpers';
 import { adminRevokeAllTrustedDevices } from '../utils/trustedDevice';
 import AdminEmailPasswordsPanel from './AdminEmailPasswordsPanel';
@@ -394,6 +395,11 @@ export default function AdminUsersPage({
     }
     if (role === 'hr' && !managerId) {
       setFormMsg({ type: 'error', text: 'HR must report to a company admin.' });
+      return;
+    }
+    const room = await organizationUserRoom(profile.company_id, users.length);
+    if (room) {
+      setFormMsg({ type: 'error', text: room });
       return;
     }
 
