@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-01T14:49:25.100Z",
-  "webBuildId": "1.3.47-2026-12-01144918",
+  "generatedAt": "2026-12-01T15:26:17.953Z",
+  "webBuildId": "1.3.47-2026-12-01152610",
   "mandatory": false,
   "notes": "Scorr 1.3.55 includes the current site: login email changes, company holidays and leave, shift assignment, subscription plans, and sign-out that stays signed out. Linux checks in when you sign in to the computer. If an Android install fails with a signature error, uninstall the old debug APK once, then install this release.",
   "android": {

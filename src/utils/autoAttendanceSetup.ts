@@ -485,17 +485,26 @@ export async function requestAllAndroidAutoAttendanceAccess(): Promise<{
     };
   }
   try {
-    if (typeof AttendancePing.requestBatteryUnrestricted === 'function') {
-      await withTimeout(
-        AttendancePing.requestBatteryUnrestricted(),
-        12_000,
-        'Opening battery prompt',
-      );
+    const before = await getNativePermissionSnapshot();
+    if (before.batteryUnrestricted !== false) {
+      /* already unrestricted, or this Android version does not report it */
+    } else if (typeof AttendancePing.requestBatteryUnrestricted === 'function') {
+      try {
+        await withTimeout(
+          AttendancePing.requestBatteryUnrestricted(),
+          12_000,
+          'Opening battery prompt',
+        );
+      } catch {
+        // Installed APKs do not have requestBatteryUnrestricted. Open the
+        // battery exemption screen instead of failing Enable.
+        await openNativeBatterySettings();
+      }
     } else {
       await openNativeBatterySettings();
     }
   } catch {
-    warnings.push('Set battery use to Unrestricted for Scorr.');
+    warnings.push('Set battery use to Unrestricted for Scorr so the phone does not pause check-in.');
   }
   try {
     if (typeof AttendancePing.requestExactAlarms === 'function') {

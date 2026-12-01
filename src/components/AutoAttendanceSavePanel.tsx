@@ -28,11 +28,11 @@ function resolveUiState(status: AutoAttendanceSaveStatus): UiState {
   if (status.backgroundArmed) {
     // Desktop: armed = Active (no phone permission gates). setupIssues are informational.
     if (status.kind === 'desktop') return 'active';
+    // Notifications and battery are reminders. Location and a running
+    // background check-in are what make automatic check-in actually on.
     const blocking =
       status.needsLocation ||
       status.needsBackgroundLocation ||
-      status.needsNotifications ||
-      status.needsBattery ||
       status.setupIssues.length > 0;
     return blocking ? 'needs_setup' : 'active';
   }
@@ -142,9 +142,12 @@ export default function AutoAttendanceSavePanel() {
       // Desktop: enrollment + main arm already validated in saveAccountForAutoAttendance.
       // Do not turn soft warnings into a red failure (that caused the false “not armed” loop).
       if (!reallyArmed && next?.kind !== 'desktop') {
+        const batteryOnly = res.warnings.every((w) => /battery|unrestricted/i.test(w));
         setError(
-          res.warnings[0] ||
-            'Setup did not finish on this phone. Allow location All the time, notifications, and Unrestricted battery, then tap Enable automatic check-in.',
+          batteryOnly
+            ? 'Background check-in did not start. Allow location All the time and notifications, then tap Enable automatic check-in.'
+            : res.warnings[0] ||
+              'Setup did not finish on this phone. Allow location All the time, notifications, and Unrestricted battery, then tap Enable automatic check-in.',
         );
         return;
       }
@@ -164,8 +167,14 @@ export default function AutoAttendanceSavePanel() {
           res.error ||
             'Could not arm background check-in. Quit Scorr fully, open the installed app, then tap Enable.',
         );
+      } else if (reallyArmed) {
+        setNoteTone('success');
+        setNote(
+          extra.length
+            ? `Automatic check-in is on. ${extra.join(' ')}`
+            : 'Automatic check-in is on — you can close the app.',
+        );
       } else {
-        // Armed but still needs a permission — show blocker, not green “updated”
         setError(
           extra.length
             ? extra.join(' ')
@@ -299,12 +308,6 @@ export default function AutoAttendanceSavePanel() {
   const uiState = resolveUiState(status);
   const saved = status.saved;
   const showEnable = !saved || uiState === 'needs_setup';
-  const needsPerm =
-    status.needsLocation ||
-    status.needsBackgroundLocation ||
-    status.needsNotifications ||
-    status.needsBattery ||
-    (saved && !status.backgroundArmed);
 
   const statusColor =
     uiState === 'active'
@@ -415,7 +418,7 @@ export default function AutoAttendanceSavePanel() {
       {status.permissionLines.length > 0 && (
         <div style={{ marginBottom: '0.85rem', fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
           <strong style={{ color: 'var(--text-primary)' }}>
-            {needsPerm ? 'Finish setup' : 'Permissions'}
+            {uiState === 'needs_setup' ? 'Finish setup' : 'Permissions'}
           </strong>
           <ul style={{ margin: '0.35rem 0 0', paddingLeft: '1.1rem' }}>
             {status.permissionLines.map((line) => (
