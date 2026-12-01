@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Generates Scorr-Client-Feature-Guide.pdf — complete product guide (Nov 2026 / apps 1.3.53).
+ * Generates Scorr-Client-Feature-Guide.pdf — complete product guide (Dec 2026 / apps 1.3.55).
  *
  * Run: npm run docs:client-guide
  */
@@ -272,7 +272,7 @@ doc.setFontSize(10);
 doc.setTextColor(148, 163, 184);
 doc.text('Live platform:   https://scorr.walfia.ai', M, 128);
 doc.text(`Document date:  ${generated}`, M, 136);
-doc.text('Product:         Windows, Linux & Android 1.3.53', M, 144);
+doc.text('Product:         Windows, Linux & Android 1.3.55', M, 144);
 doc.text('Prepared by:     Walfia', M, 152);
 doc.text('Support:         info@walfia.ai', M, 160);
 
@@ -315,7 +315,7 @@ newPage();
 // 1
 title('1. What is Scorr?');
 para('Scorr (https://scorr.walfia.ai) is your company workspace for KPI scores, team weightage, bonus, automatic attendance, leave, daily work reports, and rewards. One account works on the website, Windows desktop, Linux desktop, Android app, and iPhone (Home Screen or native shell when published).');
-para('Each registered company is private. Staff in one organization cannot see another company’s people, tasks, scores, attendance, or reports.');
+para('Each registered company is private. Staff in one organization cannot see another company’s people, tasks, scores, attendance, leave, daily reports, rewards, or office locations. A reward catalog belongs only to that organization.');
 
 h2('What you can do');
 bullet('Register your organization and invite Admin, HR, Managers, and Employees.');
@@ -337,19 +337,19 @@ para('Open the website on your phone or computer: https://scorr.walfia.ai. Scrol
 para('Desktop and large installers are hosted on GitHub Releases (not as large binaries on Vercel). The website links you to the correct release assets.');
 
 h1('2.1 Windows desktop');
-bullet('On the homepage, click Download Windows 1.3.53 (or open the Windows card under #download-app).');
+bullet('On the homepage, click Download Windows 1.3.55 (or open the Windows card under #download-app).');
 bullet('You get Scorr-Setup.exe — the permanent Windows installer (Start Menu + Desktop shortcuts).');
-bullet('Current Windows release: https://github.com/usmanHassanzai/HR/releases/tag/desktop-v1.3.53');
+bullet('Current Windows release: https://github.com/usmanHassanzai/HR/releases/tag/desktop-v1.3.55');
 bullet('Window title shows Scorr Desktop x.y.z. Use this real Electron binary for automatic attendance — not Chrome “Install app” / PWA.');
 
 h1('2.2 Linux desktop');
-bullet('Download Linux 1.3.53: Scorr.deb and Scorr.AppImage from https://github.com/usmanHassanzai/HR/releases/tag/desktop-v1.3.53 (or the site Linux card).');
+bullet('Download Linux 1.3.55: Scorr.deb and Scorr.AppImage from https://github.com/usmanHassanzai/HR/releases/tag/desktop-v1.3.55 (or the site Linux card).');
 bullet('Prefer AppImage if you want silent background auto-update via electron-updater.');
 bullet('After install, Scorr appears in your applications menu (or you run the AppImage).');
 
 h1('2.3 Android');
 bullet('The landing page always shows Download Android App, next to Windows and Linux. It downloads scorr.apk (https://scorr.walfia.ai/downloads/scorr.apk).');
-bullet('Current Android app is 1.3.53 (version code 35). App ID: ai.walfia.scorr. Phones already on an older release APK are offered this update.');
+bullet('Current Android app is 1.3.55 (version code 36). App ID: ai.walfia.scorr. Phones already on an older release APK are offered this update.');
 bullet('In-app updates when versionCode advances — background download, then the system Install sheet (cannot be fully silent on Android).');
 
 h1('2.4 iPhone / iPad');
@@ -423,7 +423,7 @@ newPage();
 
 // 4
 title('4. How to register an organization');
-para('Company registration creates your private Scorr tenant. The first person who registers becomes the company Administrator. A 3-day free trial starts when Walfia approves the company — not when you submit the form. No credit card is required.');
+para('Company registration creates your private Scorr tenant. The first person who registers becomes the company Administrator. A 3-day free trial starts as soon as the email code is verified. No card is charged on the form. Choose Starter, Growth, or Business for the team size you need. Scorr emails a short subscription token and the monthly amount. Pay that amount by Payoneer and put the token in the payment reference. When the trial ends, the platform owner approves the paid plan and the organization continues. The company cannot add people beyond the team size on the plan.');
 
 h1('4.1 Register Company');
 step(1, 'Open https://scorr.walfia.ai and choose Register Company — Free for 3 Days (or the Sign In page → Register Company tab).');
@@ -433,10 +433,10 @@ step(4, 'Enter the 6-digit email verification code → Verify and continue. Use 
 step(5, 'You will see Awaiting admin approval. You cannot open the dashboard until approved.');
 
 h1('4.2 What happens next');
-bullet('Walfia (info@walfia.ai) is notified.');
-bullet('Platform owner opens /platform → Pending → Approve (or Reject).');
-bullet('On Approve, a 3-day Professional-level trial starts.');
-bullet('You become the first Administrator and company owner.');
+bullet('The 3-day trial starts after email verification. You can sign in and set up the company during the trial.');
+bullet('Scorr emails the subscription token and the amount for the plan you chose. Pay by Payoneer and put the token in the payment reference.');
+bullet('When the trial ends, the platform owner (info@walfia.ai) approves the paid plan. Until then the organization stays within the trial.');
+bullet('You are the first Administrator and company owner. The employee limit matches the plan: Starter 10, Growth 50, or Business 100.');
 
 h1('4.3 After approval — first login');
 step(1, 'Sign in with the same email and password.');
@@ -498,6 +498,8 @@ spacer();
 h2('Rules when adding people');
 bullet('Employees and managers need a department.');
 bullet('HR must report to a company admin (Reports to is required).');
+bullet('When the organization has shifts, Admin or HR selects one of those shifts while adding the person.');
+bullet('Admin or HR can change a person’s login email. The new email stays inside the same organization.');
 bullet('Work location: Office (GPS/Wi-Fi) · Remote (supervisor marks) · Hybrid.');
 bullet('People only see their own company — never other tenants.');
 drawFooter();
@@ -508,7 +510,7 @@ title('7. Admin dashboard — how to use it');
 para('Eyebrow: Admin console. After sign-in you see the sidebar menu. Use it to run the whole organization.');
 
 h1('7.1 Sidebar menus');
-featureBlock('People', 'Add teammates. Set role, department, job title, Reports to, work location. Email login details, reset password or authenticator, open a person’s hub (KPIs, attendance, rewards, reports).');
+featureBlock('People', 'Add teammates. Set role, department, job title, Reports to, work location, and the organization shift. Email login details, change a person’s login email, reset password or authenticator, and open a person’s hub (KPIs, attendance, rewards, reports).');
 featureBlock('Assign Task', 'Create KPI templates and assign tasks with weightage and dates. Review completions: Approve & award or Send back.');
 featureBlock('Daily Reports', 'See every manager and employee daily report by date and department. Filter All roles / Managers / Employees / HR. Stats show submitted vs missing.');
 featureBlock('Rewards', 'KPI awards, History, People, Redemptions, Catalog. Approve, Delivered, or Reject gift requests.');
@@ -641,7 +643,8 @@ bullet('After a manual Clock Out, automatic check-in stays off for the rest of t
 bullet('You stay signed in when the shift ends. Ending a shift does not log you out of Scorr.');
 bullet('Check-in and check-out alerts stay off until Settings → Notifications is turned on.');
 bullet('Checks run on a calm interval so phones and laptops stay smooth. Windows checks in once when you sign in, and a manual Clock In stays available.');
-bullet('Permissions: Location Always (phones), Android battery unrestricted, desktop tray / start at login. Notification permission is asked only if you turn alerts on.');
+bullet('On Android, tap Enable automatic check-in and allow location All the time and notifications. If the phone opens battery settings, choose Unrestricted so the phone does not pause check-in. Check-in and check-out alert messages stay off until Settings → Notifications is turned on.');
+bullet('On Linux, automatic check-in starts when you sign in to the computer. You do not have to open the Scorr window. Windows still checks in from the installed app.');
 bullet('Manual Clock in / Clock out remain available in the same window. Clock out can be from any place before shift end; open sessions close at shift end.');
 
 h1('11.3 Setup wizard (phones & desktop)');
@@ -658,10 +661,11 @@ h1('11.5 Hybrid');
 bullet('Office days: auto check-in/out rules above (manual buttons still available).');
 bullet('Work-from-home days: mark Present / Absent on My day, or your supervisor marks you.');
 
-h1('11.6 Leave');
+h1('11.6 Leave and company holidays');
 bullet('Request leave: Annual / Sick / Other · From / To · reason → Submit.');
-bullet('Employee leave → manager (or admin) approves.');
-bullet('Manager and HR leave → Admin approves.');
+bullet('Employee leave goes only to HR or an admin in the same organization. Another company’s HR is never notified.');
+bullet('Manager and HR leave → Admin in the same organization approves.');
+bullet('Admin or HR can schedule company holidays. Those dates are not treated as absences. Approved leave is recorded only on the dates that were approved.');
 
 h1('11.7 History & downloads');
 bullet('Browse This month / Month by month / Full year.');
@@ -868,7 +872,8 @@ title('20. Security & account deletion');
 
 h1('20.1 Safety basics');
 bullet('Passwords hashed by Supabase Auth; failed logins rate-limited.');
-bullet('You stay signed in through the shift. Scorr signs you out only after 1 hour without use. Activity resets that hour.');
+bullet('You stay signed in through the shift. Scorr signs you out after 1 hour without use. Activity resets that hour.');
+bullet('Sign out stays signed out. A saved login token cannot reopen the dashboard until you sign in again.');
 bullet('MFA required for production accounts; trusted devices default 7 days — Admin can set up to 30 days or Always ask for staff vs admin/HR.');
 bullet('Backup codes, email recovery, and Admin → People → Reset authenticator.');
 bullet('Multi-tenant RLS; HTTPS; auto-attendance device tokens in Keystore / Keychain / desktop safeStorage.');
@@ -895,10 +900,12 @@ newPage();
 title('21. Plans, trial & demo');
 
 tableHeader(['Plan', 'What you get']);
-tableRow('Starter', '3-Day Trial at $0, then about $12/user/mo · up to 25 employees.');
-tableRow('Professional', 'About $18/user/mo · unlimited seats · GPS/shifts/analytics · Most Popular.');
-tableRow('Enterprise', 'Custom — Contact Sales.');
+tableRow('Trial', '3 days, free, starts when the email code is verified.');
+tableRow('Starter', '$34 per month · up to 10 employees · $3.40 per employee.');
+tableRow('Growth', '$149 per month · up to 50 employees · $2.98 per employee. Most popular.');
+tableRow('Business', '$279 per month · up to 100 employees · $2.79 per employee.');
 spacer();
+para('Every plan includes the same product. Only the employee limit and the monthly price change. Payment is by Payoneer. Scorr emails a subscription token and the amount. Put that token in the payment reference. The organization cannot grow past the chosen limit until the plan is changed and approved.');
 
 h1('21.1 Demo sandbox (?demo=1)');
 tableHeader(['Role', 'Login']);
@@ -913,9 +920,9 @@ newPage();
 // 21
 title('22. Troubleshooting & support');
 tableHeader(['Problem', 'What to try']);
-tableRow('Cannot download Windows/Linux', 'Use https://scorr.walfia.ai/#download-app. Current packages are desktop 1.3.53 on the official GitHub Release.');
+tableRow('Cannot download Windows/Linux', 'Use https://scorr.walfia.ai/#download-app. Current packages are desktop 1.3.55 on the official GitHub Release.');
 tableRow('Windows Setup blocked', 'SmartScreen → More info → Run anyway only if you downloaded from scorr.walfia.ai / official Release.');
-tableRow('Windows blank screen after login', 'Install current Scorr Desktop 1.3.53 from the GitHub Release. Quit the old app fully, including the tray icon.');
+tableRow('Windows blank screen after login', 'Install current Scorr Desktop 1.3.55 from the GitHub Release. Quit the old app fully, including the tray icon.');
 tableRow('Chrome “Install app” / PWA', 'Not sufficient for desktop auto attendance. Install Scorr-Setup.exe / AppImage / .deb so the title shows Scorr Desktop x.y.z.');
 tableRow('Linux .deb won’t install', 'cd ~/Downloads then: sudo apt install ./Scorr.deb (fix broken deps if apt asks). Prefer AppImage for silent updates.');
 tableRow('Android button missing', 'Refresh https://scorr.walfia.ai/#download-app. Download Android App stays next to Windows and Linux.');
@@ -926,7 +933,7 @@ tableRow('Stuck on MFA', 'Backup code, email recovery, or Admin → People → R
 tableRow('Asked for MFA every time', 'Trust expired/revoked, Always ask policy, or Sign out & forget this device was used. Admin can raise trust up to 30 days.');
 tableRow('Wrong dashboard', 'Ask Admin to check your role on People.');
 tableRow('Cannot assign KPI', 'Department + person required; open weightage ≤ 100%.');
-tableRow('GPS / auto attendance fails', 'Installed app 1.3.53; Location Always; assigned office + saved Wi-Fi and/or radius; company auto attendance ON; finish Enable automatic check-in. Window ends at shift end. After manual Clock Out, auto check-in waits until the next shift unless you Clock In.');
+tableRow('GPS / auto attendance fails', 'Installed app 1.3.55; Location Always; assigned office + saved Wi-Fi and/or radius; company auto attendance ON; finish Enable automatic check-in. Window ends at shift end. After manual Clock Out, auto check-in waits until the next shift unless you Clock In.');
 tableRow('Update available', 'Desktop NSIS/AppImage: Check for updates (background). .deb: download banner. Android: Install sheet. Web: silent hard refresh via build-meta.');
 tableRow('HR under wrong group', 'History shows Human Resources for HR; not Unassigned.');
 tableRow('Daily report not visible', 'Admin: Daily Reports → pick date. HR: Organization tab.');
@@ -936,7 +943,7 @@ h1('Need help?');
 bullet('Website: https://scorr.walfia.ai');
 bullet('Register: Home → Register Company');
 bullet('Download apps: https://scorr.walfia.ai/#download-app');
-bullet('Desktop release: https://github.com/usmanHassanzai/HR/releases/tag/desktop-v1.3.53');
+bullet('Desktop release: https://github.com/usmanHassanzai/HR/releases/tag/desktop-v1.3.55');
 bullet('This guide: https://scorr.walfia.ai/downloads/Scorr-Client-Feature-Guide.pdf');
 bullet('Delete account help: https://scorr.walfia.ai/delete-account');
 bullet('Support: info@walfia.ai');
@@ -947,9 +954,9 @@ newPage();
 title('23. Quick reference');
 tableHeader(['Item', 'Value']);
 tableRow('Live URL', 'https://scorr.walfia.ai');
-tableRow('Windows install', 'Scorr-Setup.exe · desktop 1.3.53');
-tableRow('Linux install', 'Scorr.AppImage (prefer) or Scorr.deb · 1.3.53');
-tableRow('Android download', 'Download Android App · 1.3.53 · /downloads/scorr.apk');
+tableRow('Windows install', 'Scorr-Setup.exe · desktop 1.3.55');
+tableRow('Linux install', 'Scorr.AppImage (prefer) or Scorr.deb · 1.3.55');
+tableRow('Android download', 'Download Android App · 1.3.55 · /downloads/scorr.apk');
 tableRow('iOS install', 'Safari → Add to Home Screen (?app=1); App Store when available');
 tableRow('Desktop app ID', 'ai.walfia.scorr.desktop');
 tableRow('Mobile app ID', 'ai.walfia.scorr');
@@ -966,7 +973,7 @@ tableRow('Check-in alerts', 'Off until Settings → Notifications');
 tableRow('Score', 'Own KPI points + team points. Bonus from 90, max 20%');
 tableRow('Score visible to you', 'Last day of the current month (Asia/Karachi)');
 tableRow('Trusted device', 'Default 7 days; Admin up to 30 days or Always ask');
-tableRow('App / desktop version', '1.3.53');
+tableRow('App / desktop version', '1.3.55');
 tableRow('Geofence default', '~150 m');
 tableRow('Large packages hosted on', 'GitHub Releases (not Vercel binary hosting)');
 spacer();

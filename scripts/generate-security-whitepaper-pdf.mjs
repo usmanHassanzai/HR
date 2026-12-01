@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Generates Scorr-Security-Overview.pdf — organization-facing security brief (Oct 2026 / 1.3.44+).
+ * Generates Scorr-Security-Overview.pdf — organization-facing security brief (Dec 2026 / 1.3.55).
  *
  * Run: npm run docs:security-guide
  */
@@ -233,7 +233,7 @@ doc.setFontSize(10);
 doc.setTextColor(148, 163, 184);
 doc.text('Platform:     https://scorr.walfia.ai', M + 4, 132);
 doc.text(`Document:    ${generated}`, M + 4, 140);
-doc.text('Product:      Desktop / apps 1.3.44+', M + 4, 148);
+doc.text('Product:      Windows, Linux & Android 1.3.55', M + 4, 148);
 doc.text('Contact:      info@walfia.ai', M + 4, 156);
 doc.text('Audience:    Company admins · IT · Security reviewers', M + 4, 164);
 
@@ -301,7 +301,8 @@ h1('3.1 How tenants are separated');
 bullet('Every user and business record is tied to a company_id.');
 bullet('Queries and RPC functions resolve the current company from the signed-in user.');
 bullet('Lists (people, KPIs, attendance, reports, rewards) are filtered to that company.');
-bullet('Platform-owner tools (/platform) approve companies; they are not a “super user” inside your day-to-day employee data for other orgs beyond platform operations.');
+bullet('Leave requests, daily reports, rewards, and the reward catalog stay inside one organization. Another company’s HR is never notified and cannot edit your catalog.');
+bullet('Platform-owner tools (/platform) are limited to the Scorr owner accounts used to approve companies and plans. Those tools are not a way for one customer organization to open another.');
 
 h1('3.2 What this means for you');
 bullet('Your competitors on Scorr cannot open your dashboards or export your files.');
@@ -373,11 +374,11 @@ h1('6.1 Session model');
 bullet('After successful auth + MFA (or a valid trusted-device token), Scorr issues a session for the browser or native app.');
 bullet('Sessions are bound to the authenticated user; API calls use that identity (auth.uid()).');
 
-h1('6.2 Absolute 1-hour logout');
-bullet('Sessions last one hour from sign-in on web, Capacitor (Android/iOS), and Electron desktop — not a sliding idle timer.');
-bullet('After one hour the portal signs out and returns the user to Sign In with a clear “session expired” message.');
-bullet('JWT refresh may continue inside that hour; past one hour the client forces logout.');
-bullet('Remember-me credentials and attendance device tokens are not cleared by session expiry (separate secure storage).');
+h1('6.2 One hour without use, and a real sign-out');
+bullet('Scorr signs the person out after 1 hour without use on the website, Android, iOS, and desktop. Any activity resets that hour.');
+bullet('Ending a shift does not by itself sign the person out.');
+bullet('Sign out stays signed out. A saved browser token cannot reopen the dashboard until the person signs in again.');
+bullet('Remember-me credentials and attendance device tokens live in separate secure storage. Session expiry does not delete the attendance enrollment.');
 
 h1('6.3 Practical guidance for organizations');
 bullet('On shared PCs use Sign out & forget this device so the next person must enter MFA.');
@@ -411,7 +412,8 @@ h1('8.1 Row Level Security');
 para('PostgreSQL Row Level Security (RLS) is enabled on core tables (users, KPIs, notifications, attendance-related data, and other business tables). Policies typically allow:');
 bullet('A user to read/update their own rows.');
 bullet('A manager to access their team where is_manager_of applies.');
-bullet('Admin/HR (company privileged roles) to manage within the company.');
+bullet('Admin or HR of the same company can change a person’s login email. That change cannot point the account at another organization.');
+bullet('Admin/HR (company privileged roles) to manage within the company, including holidays and approved leave for that company only.');
 
 h1('8.2 Security-definer functions');
 bullet('Sensitive operations run through controlled SQL functions (SECURITY DEFINER) that still check auth.uid(), role, and company.');
@@ -434,7 +436,8 @@ bullet('Register Company collects account + company details.');
 bullet('Email verification OTP (6 digits) confirms the registrant owns the inbox.');
 bullet('Status becomes awaiting platform approval — dashboard stays closed until approved.');
 bullet('Walfia platform owner reviews at /platform (Approve / Reject / Pause).');
-bullet('Trial starts on approval — reduces fake or abusive signups.');
+bullet('A 3-day trial starts after email verification. The company chooses Starter (up to 10), Growth (up to 50), or Business (up to 100). Scorr emails a subscription token and the Payoneer amount. The platform owner approves the paid plan when the trial ends.');
+bullet('The organization cannot add people past the team size on the chosen plan.');
 
 h1('9.2 Ongoing company status');
 bullet('Paused / suspended / rejected companies cannot use the product normally.');
@@ -501,7 +504,7 @@ newPage();
 
 // 13
 title('13. Desktop & mobile apps');
-para('Scorr offers the same authenticated experience on Windows and Linux desktop installers, Android APK, iPhone Home Screen / native shell, and the website. All clients talk to the same backend over HTTPS with the same MFA and company isolation. Current product line: 1.3.44+.');
+para('Scorr offers the same authenticated experience on Windows and Linux desktop installers, Android APK, iPhone Home Screen / native shell, and the website. All clients talk to the same backend over HTTPS with the same MFA and company isolation. Current product line: 1.3.55.');
 
 h1('13.1 Shared security properties');
 bullet('Same Sign In, MFA (TOTP), trusted devices, backup codes, roles, and tenant isolation as the website.');
@@ -511,10 +514,10 @@ bullet('Absolute 1-hour session timeout and privileged MFA gates apply on every 
 bullet('Apps load https://scorr.walfia.ai/?app=1 so most product updates ship with the website; native changes use in-app / auto-updaters.');
 
 h1('13.2 Windows desktop (Scorr-Setup.exe)');
-bullet('Official installer from GitHub Releases (e.g. desktop-v1.3.44) linked from https://scorr.walfia.ai/#download-windows.');
+bullet('Official installer from GitHub Releases (e.g. desktop-v1.3.55) linked from https://scorr.walfia.ai/#download-windows.');
 bullet('Installs permanently with Start Menu and Desktop shortcuts — window title Scorr Desktop x.y.z.');
 bullet('electron-updater checks on launch and around 5 AM; Check for updates downloads/installs in the background.');
-bullet('Content-Type fix: Electron forces correct MIME types for CSS/JS assets. Some Windows proxies/AV return text/plain, which Chromium refuses — that caused blank screens after login on older builds. Current Desktop 1.3.44+ overrides those headers.');
+bullet('Content-Type fix: Electron forces correct MIME types for CSS/JS assets. Some Windows proxies/AV return text/plain, which Chromium refuses — that caused blank screens after login on older builds. Current Desktop 1.3.55 overrides those headers.');
 bullet('If Windows SmartScreen warns, verify the download came from scorr.walfia.ai / the official GitHub Release before continuing.');
 
 h1('13.3 Linux desktop (.deb + AppImage)');
@@ -572,7 +575,7 @@ h2('Ongoing');
 bullet('Offboard leavers the same day in People (or reset password / remove access).');
 bullet('Review Admin/HR privileges quarterly.');
 bullet('Monitor Daily Reports and leave approvals for unusual patterns.');
-bullet('Keep Windows, Linux, Android, and iOS builds current from the official download page / GitHub Releases (1.3.44+).');
+bullet('Keep Windows, Linux, and Android on 1.3.55 or newer from the official download page and GitHub Releases.');
 bullet('Escalate suspected account takeover to info@walfia.ai immediately.');
 footer();
 newPage();
@@ -584,7 +587,7 @@ tableRow('Live product', 'https://scorr.walfia.ai');
 tableRow('This security PDF', 'https://scorr.walfia.ai/downloads/Scorr-Security-Overview.pdf');
 tableRow('Full user guide PDF', 'https://scorr.walfia.ai/downloads/Scorr-Client-Feature-Guide.pdf');
 tableRow('App download (all platforms)', 'https://scorr.walfia.ai/#download-app');
-tableRow('Desktop release 1.3.44', 'https://github.com/usmanHassanzai/HR/releases/tag/desktop-v1.3.44');
+tableRow('Desktop release 1.3.55', 'https://github.com/usmanHassanzai/HR/releases/tag/desktop-v1.3.55');
 tableRow('Windows installer', 'Scorr-Setup.exe on GitHub Releases');
 tableRow('Linux packages', 'Scorr.deb + Scorr.AppImage on GitHub Releases');
 tableRow('Delete-account help', 'https://scorr.walfia.ai/delete-account');
