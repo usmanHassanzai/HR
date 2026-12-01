@@ -1,8 +1,8 @@
-version: 1.3.53
+version: 1.3.55
 files:
-  - url: https://github.com/usmanHassanzai/HR/releases/download/desktop-v1.3.53/Scorr.AppImage
-    sha512: oYaylWkL/Rggv5yMjzC+llTtM4pNmqTHQbUxsiHm8/53rFnfBwZ0dV0hB3XTIgcjo9h4aztWMUhkCQBeQt3uGw==
-    size: 116268149
-path: https://github.com/usmanHassanzai/HR/releases/download/desktop-v1.3.53/Scorr.AppImage
-sha512: oYaylWkL/Rggv5yMjzC+llTtM4pNmqTHQbUxsiHm8/53rFnfBwZ0dV0hB3XTIgcjo9h4aztWMUhkCQBeQt3uGw==
-releaseDate: 2026-11-09T16:21:02.729Z
+  - url: https://github.com/usmanHassanzai/HR/releases/download/desktop-v1.3.55/Scorr.AppImage
+    sha512: dPfw7CEJ8Cxl755pJc1R0bQdESHAO5YIPN/gT4qAoQMxLpZGmGDVfV0GcWYFPlMzrT7IXagw0Y+aCTJMrDObLg==
+    size: 116268126
+path: https://github.com/usmanHassanzai/HR/releases/download/desktop-v1.3.55/Scorr.AppImage
+sha512: dPfw7CEJ8Cxl755pJc1R0bQdESHAO5YIPN/gT4qAoQMxLpZGmGDVfV0GcWYFPlMzrT7IXagw0Y+aCTJMrDObLg==
+releaseDate: 2026-12-01T14:49:25.416Z

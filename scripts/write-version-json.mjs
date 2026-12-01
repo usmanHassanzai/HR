@@ -35,10 +35,10 @@ function androidGradleVersion() {
 // Desktop feed URLs are pinned here. Never read them from .env / .env.local /
 // .env.desktop-urls — those files still point Windows at desktop-v1.3.8.
 // desktop-v1.3.46 crashes on start. 1.3.46 and 1.3.47 stay pre-releases.
-// Windows and Linux installers are both desktop 1.3.53.
+// Windows and Linux installers are both desktop 1.3.55.
 // The website Windows feed is WINDOWS_RELEASE.
-const WINDOWS_RELEASE = '1.3.53';
-const LINUX_RELEASE = '1.3.53';
+const WINDOWS_RELEASE = '1.3.55';
+const LINUX_RELEASE = '1.3.55';
 const WINDOWS_INSTALLERS = {
   '1.3.45': {
     sha512: '6xOC8K5GcOgSmr4RXEQ2P+VgRyTARv6NCVlQ8/glrm294xhrdedgepTw9uTrLLbAj7C77Xr3FK7/goujBkY30Q==',
@@ -74,6 +74,11 @@ const WINDOWS_INSTALLERS = {
     sha512: 'zH0zCrFSJ/EXpx+NUqv5+DMI9QFj7SgBClSGY572YdrvnAuCMOZcCZjK0fpuziQnfBWcBDM1VoK6ezc7ljAhEA==',
     size: 92388869,
     releaseDate: '2026-11-06T21:50:00.000Z',
+  },
+  '1.3.55': {
+    sha512: '1VDZWSRmky6WIpnlMMzcG7gsCbfupKmfHu+CKHVBjWSAWQ0BgrDgJjCoMIobiAEWMCRB8cBKleDnQnJbw3Ifiw==',
+    size: 92390135,
+    releaseDate: '2026-12-01T14:44:51.958Z',
   },
 };
 const winInstaller = WINDOWS_INSTALLERS[WINDOWS_RELEASE];
@@ -149,7 +154,7 @@ const webBuildId =
 
 const notes =
   process.env.SCORR_RELEASE_NOTES ||
-  'Automatic attendance, Office Wi-Fi, 1-hour sessions, auto-updates. If install fails with a signature error, uninstall the old debug APK once, then install this release — after that, updates install over the old app.';
+  'Scorr 1.3.55 includes the current site: login email changes, company holidays and leave, shift assignment, subscription plans, and sign-out that stays signed out. Linux checks in when you sign in to the computer. If an Android install fails with a signature error, uninstall the old debug APK once, then install this release.';
 
 const apkPath = join(downloads, 'scorr.apk');
 const appImagePath = join(downloads, 'Scorr.AppImage');

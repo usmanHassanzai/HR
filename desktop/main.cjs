@@ -4,6 +4,8 @@
  *   checked out → Wi-Fi/radius check-in about every 15s (Windows and Linux);
  *   checked in  → Windows and Linux stay in until Clock Out or shift end.
  *   Linux checks out when the shift ends, not when Wi-Fi or GPS drops.
+ *   Linux starts this process at sign-in, hidden, so check-in does not wait
+ *   for someone to open the window. Windows startup is unchanged.
  * Wi-Fi is read off the main thread so netsh, PowerShell, and nmcli cannot freeze the app.
  * Uses device token from safeStorage; no dashboard session required after enrollment.
  */
@@ -109,9 +111,103 @@ function forceWindowsStartupEnabled() {
   }
 }
 
+function linuxAutostartDir() {
+  const home = app.getPath('home');
+  const config = process.env.XDG_CONFIG_HOME || path.join(home, '.config');
+  return path.join(config, 'autostart');
+}
+
+function linuxAutostartFile() {
+  return path.join(linuxAutostartDir(), 'scorr-attendance.desktop');
+}
+
+/** AppImage sets APPIMAGE to the real file. execPath is a /tmp mount that vanishes on quit. */
+function linuxStableExecutable() {
+  const appImage = String(process.env.APPIMAGE || '').trim();
+  if (appImage && fs.existsSync(appImage)) return appImage;
+  return process.execPath;
+}
+
+function quoteDesktopExec(exe) {
+  return `"${String(exe).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+}
+
+function removeOtherScorrAutostart(dir, keepName) {
+  let names = [];
+  try {
+    names = fs.readdirSync(dir);
+  } catch {
+    return;
+  }
+  for (const name of names) {
+    if (!name.endsWith('.desktop') || name === keepName) continue;
+    const full = path.join(dir, name);
+    let text = '';
+    try {
+      text = fs.readFileSync(full, 'utf8');
+    } catch {
+      continue;
+    }
+    if (!/scorr/i.test(text)) continue;
+    try {
+      fs.unlinkSync(full);
+    } catch (e) {
+      console.warn('[scorr] could not replace old linux autostart', name, e);
+    }
+  }
+}
+
+function writeLinuxSessionAutostart(enabled) {
+  const file = linuxAutostartFile();
+  if (!enabled) {
+    try {
+      if (fs.existsSync(file)) fs.unlinkSync(file);
+    } catch (e) {
+      console.warn('[scorr] linux autostart remove failed', e);
+    }
+    return;
+  }
+  const dir = path.dirname(file);
+  fs.mkdirSync(dir, { recursive: true });
+  removeOtherScorrAutostart(dir, path.basename(file));
+  const exe = linuxStableExecutable();
+  const body = [
+    '[Desktop Entry]',
+    'Type=Application',
+    'Version=1.0',
+    'Name=Scorr attendance',
+    'Comment=Check in when you sign in to Linux',
+    `Exec=${quoteDesktopExec(exe)} --hidden`,
+    'Terminal=false',
+    'NoDisplay=true',
+    'X-GNOME-Autostart-enabled=true',
+    'X-GNOME-Autostart-Delay=12',
+    'X-KDE-autostart-after=panel',
+    'StartupNotify=false',
+    '',
+  ].join('\n');
+  fs.writeFileSync(file, body, { mode: 0o644 });
+  console.log('[scorr] linux session autostart', exe);
+}
+
+function linuxSessionAutostartEnabled() {
+  try {
+    const text = fs.readFileSync(linuxAutostartFile(), 'utf8');
+    if (/^Hidden=true\s*$/m.test(text)) return false;
+    if (/^X-GNOME-Autostart-enabled=false\s*$/m.test(text)) return false;
+    return /^Exec=/m.test(text);
+  } catch {
+    return false;
+  }
+}
+
 function setStartupEntry(enabled) {
   const on = Boolean(enabled);
   try {
+    if (process.platform === 'linux') {
+      writeLinuxSessionAutostart(on);
+      return;
+    }
     if (process.platform === 'win32') {
       try {
         app.setLoginItemSettings({ openAtLogin: false });
@@ -139,6 +235,7 @@ function launchShouldStayHidden() {
   if (process.argv.includes('--hidden') || process.argv.includes('--tray') || process.argv.includes('--start-hidden')) {
     return true;
   }
+  if (process.platform === 'linux' && process.env.DESKTOP_AUTOSTART_ID) return true;
   if (process.platform !== 'win32') return false;
   try {
     const withArgs = app.getLoginItemSettings({ args: ['--hidden'] });
@@ -1611,6 +1708,7 @@ app.whenReady().then(async () => {
     return { ok: true, enabled: Boolean(enabled) };
   });
   ipcMain.handle('scorr:getAutoLaunch', () => {
+    if (process.platform === 'linux') return { enabled: linuxSessionAutostartEnabled() };
     const s = app.getLoginItemSettings();
     return { enabled: Boolean(s.openAtLogin) };
   });

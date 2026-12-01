@@ -1,28 +1,28 @@
 {
-  "generatedAt": "2026-11-09T16:21:02.424Z",
-  "webBuildId": "1.3.47-2026-11-09162057",
+  "generatedAt": "2026-12-01T14:49:25.100Z",
+  "webBuildId": "1.3.47-2026-12-01144918",
   "mandatory": false,
-  "notes": "Automatic attendance, Office Wi-Fi, 1-hour sessions, auto-updates. If install fails with a signature error, uninstall the old debug APK once, then install this release — after that, updates install over the old app.",
+  "notes": "Scorr 1.3.55 includes the current site: login email changes, company holidays and leave, shift assignment, subscription plans, and sign-out that stays signed out. Linux checks in when you sign in to the computer. If an Android install fails with a signature error, uninstall the old debug APK once, then install this release.",
   "android": {
-    "versionName": "1.3.53",
-    "versionCode": 35,
+    "versionName": "1.3.55",
+    "versionCode": 36,
     "apkUrl": "https://scorr.walfia.ai/downloads/scorr.apk",
-    "notes": "Automatic attendance, Office Wi-Fi, 1-hour sessions, auto-updates. If install fails with a signature error, uninstall the old debug APK once, then install this release — after that, updates install over the old app.",
+    "notes": "Scorr 1.3.55 includes the current site: login email changes, company holidays and leave, shift assignment, subscription plans, and sign-out that stays signed out. Linux checks in when you sign in to the computer. If an Android install fails with a signature error, uninstall the old debug APK once, then install this release.",
     "minSupportedCode": 1,
-    "sizeBytes": 5785055
+    "sizeBytes": 5820501
   },
   "windows": {
-    "version": "1.3.53",
-    "setupUrl": "https://github.com/usmanHassanzai/HR/releases/download/desktop-v1.3.53/Scorr-Setup.exe",
+    "version": "1.3.55",
+    "setupUrl": "https://github.com/usmanHassanzai/HR/releases/download/desktop-v1.3.55/Scorr-Setup.exe",
     "latestYmlUrl": "https://scorr.walfia.ai/downloads/desktop/latest.yml",
-    "notes": "Automatic attendance, Office Wi-Fi, 1-hour sessions, auto-updates. If install fails with a signature error, uninstall the old debug APK once, then install this release — after that, updates install over the old app."
+    "notes": "Scorr 1.3.55 includes the current site: login email changes, company holidays and leave, shift assignment, subscription plans, and sign-out that stays signed out. Linux checks in when you sign in to the computer. If an Android install fails with a signature error, uninstall the old debug APK once, then install this release."
   },
   "linux": {
-    "version": "1.3.53",
-    "debUrl": "https://github.com/usmanHassanzai/HR/releases/download/desktop-v1.3.53/Scorr.deb",
-    "appImageUrl": "https://github.com/usmanHassanzai/HR/releases/download/desktop-v1.3.53/Scorr.AppImage",
+    "version": "1.3.55",
+    "debUrl": "https://github.com/usmanHassanzai/HR/releases/download/desktop-v1.3.55/Scorr.deb",
+    "appImageUrl": "https://github.com/usmanHassanzai/HR/releases/download/desktop-v1.3.55/Scorr.AppImage",
     "latestYmlUrl": "https://scorr.walfia.ai/downloads/desktop/latest-linux.yml",
-    "notes": "Automatic attendance, Office Wi-Fi, 1-hour sessions, auto-updates. If install fails with a signature error, uninstall the old debug APK once, then install this release — after that, updates install over the old app."
+    "notes": "Scorr 1.3.55 includes the current site: login email changes, company holidays and leave, shift assignment, subscription plans, and sign-out that stays signed out. Linux checks in when you sign in to the computer. If an Android install fails with a signature error, uninstall the old debug APK once, then install this release."
   },
   "ios": {
     "version": "1.3.45",

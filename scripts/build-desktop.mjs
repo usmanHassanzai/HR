@@ -58,8 +58,8 @@ function sizeLabel(bytes) {
 
 function findArtifact(dir, matcher) {
   if (!existsSync(dir)) return null;
-  const files = readdirSync(dir);
-  const hit = files.find((f) => matcher(f));
+  const files = readdirSync(dir).filter((f) => matcher(f)).sort();
+  const hit = files[files.length - 1];
   return hit ? join(dir, hit) : null;
 }
 

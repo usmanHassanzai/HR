@@ -155,7 +155,9 @@ export default function AutoAttendanceSavePanel() {
         setNote(
           extra.length
             ? `Automatic check-in is on. ${extra.join(' ')}`
-            : 'Automatic check-in is on — you can close the app.',
+            : next?.platformLabel?.startsWith('Linux')
+              ? 'Automatic check-in is on. Linux checks you in when you sign in to the computer. You do not have to open Scorr.'
+              : 'Automatic check-in is on — you can close the app.',
         );
       } else if (next?.kind === 'desktop' && !reallyArmed) {
         setError(
