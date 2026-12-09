@@ -1760,3 +1760,77 @@
     transform: none;
   }
 }
+
+/* Public /privacy — readable column, Scorr type and colors */
+.privacy-policy__nav {
+  position: sticky;
+  top: 0;
+}
+
+.privacy-policy__main {
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 2.5rem 24px 4rem;
+  box-sizing: border-box;
+}
+
+.privacy-policy__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.5rem;
+  text-decoration: none;
+}
+
+.privacy-policy h1 {
+  font-size: clamp(1.7rem, 4vw, 2.15rem);
+  margin: 0 0 0.35rem;
+}
+
+.privacy-policy__updated {
+  margin: 0 0 1.25rem;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+.privacy-policy h2 {
+  font-size: 1.15rem;
+  margin: 1.75rem 0 0.55rem;
+  color: var(--text-primary);
+}
+
+.privacy-policy p,
+.privacy-policy li {
+  font-size: 1rem;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+.privacy-policy a {
+  color: var(--accent-primary);
+}
+
+.privacy-policy ul,
+.privacy-policy ol {
+  margin: 0.35rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.privacy-policy li + li {
+  margin-top: 0.45rem;
+}
+
+.privacy-policy #delete-account {
+  scroll-margin-top: 5.5rem;
+}
+
+@media (max-width: 800px) {
+  .privacy-policy__main {
+    max-width: none;
+    padding: 1.25rem 16px 3rem;
+  }
+}

@@ -71,6 +71,7 @@ export const PLATFORM_OWNER_EMAILS = ['info@walfia.ai', 'samiya@walfia.ai'] as c
 export const PLATFORM_OWNER_EMAIL = PLATFORM_OWNER_EMAILS[0];
 export const PLATFORM_PATH = '/platform';
 export const DELETE_ACCOUNT_PATH = '/delete-account';
+export const PRIVACY_PATH = '/privacy';
 
 /** Built-in Walfia org — never delete from the platform console. */
 export function isWalfiaDefaultCompany(c: { slug?: string | null; name?: string | null }): boolean {
@@ -155,6 +156,13 @@ export function isPlatformRoute(): boolean {
 
 export function isDeleteAccountRoute(): boolean {
   return typeof window !== 'undefined' && window.location.pathname.startsWith(DELETE_ACCOUNT_PATH);
+}
+
+/** Public privacy policy. Exact path only, so it is not treated as an app route. */
+export function isPrivacyRoute(): boolean {
+  if (typeof window === 'undefined') return false;
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  return path === PRIVACY_PATH;
 }
 
 export async function fetchMyCompany(supabase: { rpc: (name: string) => PromiseLike<{ data: unknown; error: unknown }> }) {

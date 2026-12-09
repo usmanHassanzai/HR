@@ -559,6 +559,35 @@ button.ws-dept-list__toggle {
   max-width: 960px;
 }
 
+a.privacy-policy-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+  text-decoration: none;
+  color: var(--text-primary);
+}
+
+a.privacy-policy-link svg {
+  flex-shrink: 0;
+  color: var(--accent-primary);
+}
+
+a.privacy-policy-link strong {
+  display: block;
+  font-family: var(--font-display, inherit);
+  font-size: 1.02rem;
+  letter-spacing: -0.01em;
+}
+
+a.privacy-policy-link span span {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
 .app-settings-block {
   border: 1px solid var(--dash-card-border, var(--border-color));
   border-radius: 14px;

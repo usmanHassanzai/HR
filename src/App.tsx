@@ -6,7 +6,7 @@ import RouteErrorBoundary from './components/RouteErrorBoundary';
 import SilentGeoAttendance from './components/SilentGeoAttendance';
 import AppUpdateBanner from './components/AppUpdateBanner';
 import { isAppShell } from './utils/nativePlatform';
-import { isDeleteAccountRoute, isPlatformRoute } from './utils/companyHelpers';
+import { isDeleteAccountRoute, isPlatformRoute, isPrivacyRoute } from './utils/companyHelpers';
 import { isGeoHold, clearGeoHold } from './utils/attendanceBackgroundSession';
 import { isUserSignedOut } from './utils/explicitSignOut';
 import { clearAppHashToRoot, isAppHash, leaveLoginHash } from './utils/appHashRoute';
@@ -14,6 +14,7 @@ import { clearAppHashToRoot, isAppHash, leaveLoginHash } from './utils/appHashRo
 const PortalApp = lazy(() => import('./PortalApp'));
 const PlatformOwnerPortal = lazy(() => import('./components/PlatformOwnerPortal'));
 const DeleteAccountPage = lazy(() => import('./components/DeleteAccountPage'));
+const PrivacyPolicyPage = lazy(() => import('./components/PrivacyPolicyPage'));
 
 function RouteFallback() {
   // Visible placeholder — empty 100vh div looked like a permanent blank screen in Electron.
@@ -282,6 +283,16 @@ function App() {
         <RouteErrorBoundary>
           <Suspense fallback={<RouteFallback />}>
             <PlatformOwnerPortal />
+          </Suspense>
+        </RouteErrorBoundary>
+      </NativeScrollRoot>
+    );
+  } else if (isPrivacyRoute()) {
+    content = (
+      <NativeScrollRoot>
+        <RouteErrorBoundary>
+          <Suspense fallback={<RouteFallback />}>
+            <PrivacyPolicyPage />
           </Suspense>
         </RouteErrorBoundary>
       </NativeScrollRoot>

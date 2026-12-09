@@ -6,6 +6,7 @@ import Leaderboard from './Leaderboard';
 import EmployeeDashboard from './EmployeeDashboard';
 import { Users, KeyRound, Trophy, Settings, CalendarCheck, ClipboardList, BarChart2, FileText, Scale } from 'lucide-react';
 import ChangePasswordModal from './ChangePasswordModal';
+import PrivacyPolicyLink from './PrivacyPolicyLink';
 import AdminSidebarNav, { findAdminNavIcon, type AdminNavGroup } from './AdminSidebarNav';
 import AdminHamburgerButton from './AdminHamburgerButton';
 import TabFallback from './TabFallback';
@@ -320,6 +321,7 @@ export default function ManagerDashboard({ profile, organizationName }: ManagerD
         <KeepPane show={activeTab === 'settings'}>
           <Suspense fallback={<TabFallback />}>
           <div className="app-settings-stack">
+            <PrivacyPolicyLink />
             <BackupCodesLowBanner onOpenSettings={() => setActiveTab('settings')} />
             <div className="app-settings-block">
               <button type="button" className="btn btn-secondary" onClick={() => setShowChangePassword(true)}>

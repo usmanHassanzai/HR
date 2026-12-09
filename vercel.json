@@ -21,6 +21,14 @@
   ],
   "rewrites": [
     {
+      "source": "/privacy",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/privacy/",
+      "destination": "/index.html"
+    },
+    {
       "source": "/((?!api/|assets/|downloads/|icons/|fonts/|robots\\.txt$|sitemap\\.xml$|sw\\.js$|manifest\\.webmanifest$|.*\\.[A-Za-z0-9]{1,8}$).*)",
       "destination": "/index.html"
     }

@@ -6,6 +6,7 @@ import { markAssignedKpisViewed } from '../utils/kpiViewed';
 import { RefreshCw, BarChart2, Trophy, KeyRound, CalendarCheck, Settings, Target, Search, FileText, PauseCircle, Scale } from 'lucide-react';
 import ExportButton from './ExportButton';
 import ChangePasswordModal from './ChangePasswordModal';
+import PrivacyPolicyLink from './PrivacyPolicyLink';
 import { emailKpiOverdue } from '../utils/kpiEmail';
 import { runOverdueKpiCheckOnce } from '../utils/overdueKpiCheck';
 import KpiAssignmentDetails from './KpiAssignmentDetails';
@@ -913,6 +914,7 @@ export default function EmployeeDashboard({ profile, readOnlyUser, onBackToLeade
       <KeepPane show={activeTab === 'settings'}>
         <Suspense fallback={<TabFallback />}>
         <div className="app-settings-stack">
+          <PrivacyPolicyLink />
           <BackupCodesLowBanner />
           {!hideChangePassword && (
             <div className="app-settings-block">

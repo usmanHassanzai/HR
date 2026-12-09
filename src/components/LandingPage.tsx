@@ -762,6 +762,7 @@ export default function LandingPage({ onLoginSuccess }: LandingPageProps) {
             <a href="#pricing" onClick={(e) => onSectionNav(e, 'pricing')}>Pricing</a>
             <a href="#login" onClick={onRegisterNav}>Register Company</a>
             <a href="#login" onClick={onLoginNav}>Sign In</a>
+            <a href="/privacy">Privacy Policy</a>
             <a href="/delete-account">Delete account</a>
             <a href="https://walfia.ai" target="_blank" rel="noreferrer">Walfia</a>
           </div>

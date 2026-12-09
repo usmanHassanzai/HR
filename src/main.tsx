@@ -13,7 +13,7 @@ import App from './App.tsx'
 import { applyBranding, loadBranding } from './lib/branding'
 import { initTheme } from './lib/theme'
 import { initNativeApp, isAppShell, isNativeApp } from './utils/nativePlatform'
-import { isDeleteAccountRoute, isPlatformRoute } from './utils/companyHelpers'
+import { isDeleteAccountRoute, isPlatformRoute, isPrivacyRoute } from './utils/companyHelpers'
 
 initTheme()
 applyBranding(loadBranding())
@@ -83,6 +83,7 @@ const isMarketingHome =
   && !isAppShell()
   && !isPlatformRoute()
   && !isDeleteAccountRoute()
+  && !isPrivacyRoute()
 
 if (hasPrerender && isMarketingHome) {
   hydrateRoot(rootEl, tree)

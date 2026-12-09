@@ -16,6 +16,7 @@ import { markNotificationsRead } from '../utils/notificationHelpers';
 import TabFallback from './TabFallback';
 import KeepPane from './KeepPane';
 import AdminSimpleWorkspace from './AdminSimpleWorkspace';
+import PrivacyPolicyLink from './PrivacyPolicyLink';
 import AdminUsersPage from './AdminUsersPage';
 import { readSessionString, writeSessionString } from '../utils/persistedUiState';
 import { useHistoryOverlay, useHistorySyncedTab } from '../utils/useHistoryNavigation';
@@ -600,6 +601,7 @@ export default function AdminDashboard({ profile, organizationName }: AdminDashb
       <KeepPane show={activeTab === 'settings'}>
         <Suspense fallback={<TabFallback />}>
         <div className="app-settings-stack">
+          <PrivacyPolicyLink />
           <details className="app-settings-block" open>
             <summary>Security — MFA trusted devices (company)</summary>
             <Suspense fallback={<Loader2 className="spin-icon" size={24} />}>
