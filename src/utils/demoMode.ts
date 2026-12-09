@@ -1,11 +1,20 @@
 /** Known demo account emails — sandbox only, isolated from production data in DB. */
 export const DEMO_EMAILS = [
+  'demo@walfia.ai',
   'admin@walfia.ai',
   'manager@walfia.ai',
   'employee@walfia.ai',
 ] as const;
 
 export const DEMO_ACCOUNTS = [
+  {
+    email: 'demo@walfia.ai',
+    password: 'demo123',
+    roleLabel: 'Demo',
+    personName: 'Sandbox only',
+    accent: 'var(--accent-primary)',
+    icon: 'shield' as const,
+  },
   {
     email: 'admin@walfia.ai',
     password: 'admin123',
